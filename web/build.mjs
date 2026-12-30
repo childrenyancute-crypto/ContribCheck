@@ -56,10 +56,7 @@ console.log('Built and checked _build/ContribCheck.html');
 const service = html.replace('</head>','<meta id="online-mode"></head>').replace("connect-src 'none'","connect-src 'self'");
 writeFileSync(join(root,'_build','ContribCheck-online.html'),service);
 
-// The public form only needs the shared profile rules and the studio UI.
-// All project validation, ordering and export continue to run on the host.
-const guest=service.slice(0,service.indexOf('<main id="contrib-app"'))
-  .replace('</head>','<meta id="guest-only"></head>')+'<script>\n'+studio+'\n</script></body></html>';
-assert.ok(guest.includes('id="studio"') && guest.includes('id="online-mode"'));
-assert.ok(!guest.includes('id="contrib-app"') && !guest.includes('sourceMappingURL='));
+// No owner code, project library or export engine on the temporary public host.
+const guest=read(join(root,'web/guest.html'));
+new Script(guest.split('<script>')[1].split('</script>')[0]);
 writeFileSync(join(root,'_build','ContribCheck-guest.html'),guest);

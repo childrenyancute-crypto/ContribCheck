@@ -7,8 +7,7 @@
   const network=!!$('online-mode')&&/^https?:$/.test(location.protocol);
   const ticket=new URLSearchParams(location.hash.slice(1)).get('invite');
   const embedded=$('invitation').content;
-  const guestOnly=!!$('guest-only');
-  const participant=!!(guestOnly||embedded||ticket);
+  const participant=!!(embedded||ticket);
   const pristine=participant?'':'<!doctype html>\n'+document.documentElement.outerHTML;
   const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
   const e=escape;
@@ -35,7 +34,8 @@
     lang=L('en','zh');
     try{localStorage.setItem('cc.language',lang)}catch{}
     setLanguage();$('toast').hidden=true;
-    if((guestOnly||hosting&&ticket)&&!request)unavailable();else if(ticket&&!request)login();else draw();
+    if(hosting&&ticket)return;
+    if(ticket&&!request)login();else draw();
     if(form){
       const next=$(form.id);
       for(const [name,value,checked] of fields){
@@ -275,7 +275,7 @@
         <pre tabindex="0" id="tex-${k}">${e(prefix+t[k])}</pre></div>`).join('')}</section>`;
   }
   function shell(main,headline,projectTools='',meta=''){
-    const mode=guestOnly?L('专属链接 · 请勿转发','Private link · Do not forward'):hosting?'':network?(preview?L('本机演练 · 不发信','Rehearsal · No email'):online||ticket?L('在线协作','Online'):L('本地草稿','Local draft')):L('离线','Offline');
+    const mode=hosting?'':network?(preview?L('本机演练 · 不发信','Rehearsal · No email'):online||ticket?L('在线协作','Online'):L('本地草稿','Local draft')):L('离线','Offline');
     const isGuest=participant||inspecting;
     app.dataset.view=inspecting?'preview':isGuest?'author':'owner';
     const role=isGuest?L('合作者','Co-author'):L('投稿负责人','Submitting author');
@@ -321,7 +321,7 @@
     shell(`<div class="split personal">${content}<section>${heading}
       ${message?note(L('回执已收录。','Response recorded.')):''}${q.pending?note(L('资料变更待审核，更新后请重新确认。','Changes pending. Review the updated draft when available.'),true):`
       <form id="reply-form" autocomplete="off"><fieldset class="intake" ${inspecting?'disabled':''}>
-        ${profileUI(q.profile,{personal:true,verified:!guestOnly&&!hosting&&(!!session||!!online),corresponding:me.corresponding})}
+        ${profileUI(q.profile,{personal:true,verified:!hosting&&(!!session||!!online),corresponding:me.corresponding})}
         <div class="consent">
           ${decision('order',L('署名与排序','Byline and order')+' · v'+q.orderVersion,q.prior?.order)}
           ${decision('credit',L('贡献声明','Contributions')+' · v'+q.creditVersion,q.prior?.credit)}
@@ -371,9 +371,6 @@
   }
   function inbox(){
     return mailbox?note(mailbox==='sent'?L('请查收验证码。','Check your email for the code.'):L('模拟邮箱 · ','Simulated inbox · ')+mailbox):'';
-  }
-  function unavailable(){
-    shell(note(L('请使用完整专属链接，并确认负责人仍在采集。','Open the full private link while collection is active.'),true)+(guestOnly&&ticket?btn('reload',L('重试','Retry')):''),L('无法打开邀请','Invitation unavailable'));
   }
   function login(){
     shell(`<section class="narrow">
@@ -577,17 +574,10 @@
       request=JSON.parse(decodeURIComponent(embedded));ballot=request.authors.map(a=>a.id);drawRequest();return;
     }
     if(network){
-      if(guestOnly){
-        if(!ticket)return unavailable();
-        session=ticket;
-        shell(note(L('正在读取本人资料…','Loading your details…')),L('作者确认','Author review'));
-        try{await reloadRequest()}catch{unavailable()}
-        return;
-      }
       const config=await api({op:'config'});
       preview=config.preview;
       hosting=!!config.host;
-      if(hosting&&ticket)return unavailable();
+      if(hosting&&ticket){location.replace(location.origin+'/');return}
       if(hosting&&config.recent){
         sync(await api({op:'open',id:config.recent}));
         if(activeShare())page='review';

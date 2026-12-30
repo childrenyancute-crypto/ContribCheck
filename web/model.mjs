@@ -25,7 +25,7 @@ export function makeModel(engine) {
     need(s[15] === (check===10 ? 'X' : String(check)), 'ORCID 末位校验不通过');
     return s.match(/.{4}/g).join('-');
   }
-  const catalog = engine.checkContributions ? JSON.parse(engine.checkContributions('id,name,role')).catalog : [];
+  const catalog = JSON.parse(engine.checkContributions('id,name,role')).catalog;
   const hasHan = value => /[\u3400-\u9fff]/u.test(value);
   const name = a => hasHan(a.family)&&hasHan(a.given) ? a.family+a.given : [a.given,a.family].filter(Boolean).join(' ');
   function profile(a) {

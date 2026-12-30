@@ -321,3 +321,21 @@ test('author link goes straight to one form, while a bare public URL has no proj
     }
   }
 });
+
+test('small public page handles sorting, language changes and a single anonymous vote',async t=>{
+  const guest=readFileSync('_build/ContribCheck-guest.html','utf8');
+  assert.ok(!guest.includes('data-act="begin"')&&!guest.includes('owner.cc.json'));
+  let vote;
+  const authors=['Lin','Chen'].map((family,i)=>({family,id:String(i),given:'A',roles:[],affiliations:[]}));
+  const api=async b=>{
+    if(b.op==='vote'){vote=b;return {ok:true}}
+    return {request:{title:'Study',phase:'collect',round:3,authors},voted:false};
+  };
+  const o=desk(t,guest,api,'https://test.app.lhr.life/#invite=fake');await done();
+  o.$('[data-step="1"]').click();await o.click('language');
+  assert.ok(!o.$('#reply-form'));
+  o.$('#vote').click();await done();
+  assert.deepEqual(vote.ids,['1','0']);
+  assert.equal(vote.round,3);
+  assert.equal(o.$('#vote'),null);
+});

@@ -1,0 +1,115 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta id="guest-only">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ContribCheck</title>
+<style>
+body{max-width:920px;margin:2em auto;padding:0 5%;font:17px/1.5 Baskerville,"Songti SC",serif;color:#222}
+header,section,h2{border-bottom:1px solid #bbb;padding:10px 0}
+button,input,textarea{background:none;color:inherit;font:inherit;border:none}
+button{cursor:pointer;color:#245794}button:disabled{opacity:.5}
+header button{float:right}h1{font-weight:400;line-height:1.2}h2{font-size:1.1em}
+#studio{overflow-wrap:anywhere}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:5%}
+input:not([type=radio]),textarea{display:block;width:100%;border-bottom:1px solid #bbb;margin-bottom:12px}
+small,legend{color:#626262}fieldset{border:none;margin:1em 0;padding:0}
+#toast{color:#933}sup{color:#963}label{margin-right:12px}
+@media(prefers-color-scheme:dark){body{background:#202124;color:#eee}small,legend{color:#ccc}button{color:#9cf}#toast,sup{color:#fab}}
+</style></head>
+<body><header><button data-act="language">English</button><b>ContribCheck</b>　<small></small></header>
+<main id="studio" data-view="author"></main><p id="toast" role="status"></p>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),root=$('#studio'),toast=$('#toast');
+const session=new URLSearchParams(location.hash.slice(1)).get('invite');
+let en=false,q,voted,rank,loading=true,saved=false;
+try{en=localStorage.getItem('cc.language')==='en'}catch{}
+const L=(a,b)=>en?b:a;
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const name=a=>esc(/[\u3400-\u9fff]/.test(a.family)&&/[\u3400-\u9fff]/.test(a.given)?a.family+a.given:[a.given,a.family].filter(Boolean).join(' '));
+async function api(op,body={}){
+  const res=await fetch('/api',{method:'POST',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,session,...body})});
+  const out=await res.json();
+  if(!res.ok)throw Error(out.error);
+  return out;
+}
+function render(){
+  document.documentElement.lang=L('zh-CN','en');
+  $('header button').textContent=L('English','中文');
+  $('small').textContent=L('合作者 · 请勿转发','Co-author · Private link');
+  const reload=`<button id="reload">${L('刷新','Refresh')}</button>`;
+  if(!q){
+    root.innerHTML=loading?L('读取中…','Loading…'):`<h1>${L('无法打开邀请','Invitation unavailable')}</h1>${L('请核对专属链接和采集状态。','Check the private link and collection status.')} ${reload}`;
+    return;
+  }
+  const me=q.authors.find(a=>a.id===q.id),prior=q.prior;
+  const list=q.authors.map((a,i)=>`<p>${i+1}. <b>${name(a)}</b>${a.equal?' †':''}${a.corresponding?' * '+esc(a.email):''}<br><small>${esc(a.affiliations.join(' / '))}</small><br>${esc(a.roles.join(', '))}</p>`).join('');
+  function field(key,zh,english,required=false,type='text'){
+    const v=q.profile[key];
+    return `<label>${L(zh,english)}${required?'<sup> *</sup>':''}${type==='area'?`<textarea name="${key}" required>${esc(v.join('\n'))}</textarea>`:`<input name="${key}" type="${type}" value="${esc(v)}" ${required?'required':''}>`}</label>`;
+  }
+  function decision(key,title,version){
+    return `<fieldset><legend>${title} · v${version}</legend>${['pending','yes','no'].map((v,i)=>`<label><input type="radio" name="${key}" value="${v}" ${(prior?.[key]||'pending')===v?'checked':''}>${L(['待定','同意','提出修改'][i],['Pending','Agree','Object'][i])}</label>`).join('')}</fieldset>`;
+  }
+  let panel;
+  if(q.phase==='collect'){
+    panel=voted?L('本轮已提交。','Proposal received.'):`<h2>${L('我的排序提案','My proposal')}</h2>`+rank.map((a,i)=>`<p>${i+1}. ${name(a)}
+      <button data-step="-1" data-i="${i}" ${i?'':'disabled'}>↑</button>
+      <button data-step="1" data-i="${i}" ${i===rank.length-1?'disabled':''}>↓</button></p>`).join('')+`<button id="vote">${L('匿名提交','Submit anonymously')}</button>`;
+  }else if(q.phase==='choose')panel=L('等待选定草案。','Awaiting draft selection.');
+  else if(q.pending)panel=L('资料变更待审核，更新后请重新确认。','Changes pending. Confirm again after review.');
+  else panel=`<h2>${L('我的信息','My details')} · ${name(me)}</h2><form id="reply-form" autocomplete="off">
+    ${field('family','姓','Family name',true)}${field('given','名','Given name')}
+    ${field('contact','联络邮箱','Contact email',false,'email')}${field('orcid','ORCID','ORCID')}
+    ${field('sortKey','姓氏排序拼写','Sort name')}
+    ${me.corresponding?field('email','公开通讯邮箱','Public email',true,'email'):''}
+    ${field('affiliations','单位 · 每行一个','Affiliations · one per line',true,'area')}
+    ${decision('order',L('署名与排序','Byline and order'),q.orderVersion)}
+    ${decision('credit',L('贡献声明','Contributions'),q.creditVersion)}
+    <label>${L('具名修改意见','Signed comments')}<textarea name="note" maxlength="1200">${esc(prior?.note)}</textarea></label>
+    <button type="submit">${L('提交回执','Submit response')}</button></form>`;
+  root.innerHTML=`<h1>${esc(q.title)}</h1>${reload} ${saved?L('回执已收录。','Response received.'):''}
+    <article><div><h2>${L('署名与贡献','Byline and contributions')}</h2>${list}
+    <small>${L('† 共同贡献　* 通讯作者','† Equal contribution · * Correspondence')}</small></div><div>${panel}</div></article>`;
+}
+async function load(){
+  try{
+    if(session){
+      const out=await api('view');q=out.request;voted=out.voted;rank=q.authors.slice();
+    }
+  }catch{q=null}
+  loading=false;render();
+}
+$('header button').onclick=()=>{
+  const values=[...document.querySelectorAll('input,textarea')].map(x=>[x.value,x.checked]);
+  en=!en;try{localStorage.setItem('cc.language',L('zh','en'))}catch{}
+  render();
+  document.querySelectorAll('input,textarea').forEach((x,i)=>{if(values[i])[x.value,x.checked]=values[i]});
+};
+async function send(button,task){
+  button.disabled=true;toast.textContent='';
+  try{await task()}catch(err){toast.textContent=err.message}
+  finally{button.disabled=false}
+}
+root.onclick=({target:b})=>{
+  if(b.id==='reload')send(b,load);
+  if(b.dataset.step){
+    const i=+b.dataset.i,j=i+Number(b.dataset.step);
+    [rank[i],rank[j]]=[rank[j],rank[i]];render();
+  }
+  if(b.id==='vote'&&confirm(L('每轮仅一次，确认提交？','One proposal per round. Submit?')))send(b,async()=>{
+    await api('vote',{round:q.round,ids:rank.map(a=>a.id)});voted=true;render();
+  });
+};
+root.onsubmit=ev=>{
+  ev.preventDefault();
+  const {order,credit,note,...fields}=Object.fromEntries(new FormData(ev.target));
+  if([order,credit].includes('no')&&!note.trim()){toast.textContent=L('请填写修改意见','Explain your objection');return}
+  fields.affiliations=fields.affiliations.split('\n').map(x=>x.trim()).filter(Boolean);
+  const {project,id,previous,orderVersion,creditVersion}=q;
+  send(ev.target.querySelector('button'),async()=>{
+    await api('reply',{receipt:{type:'cc.receipt',project,id,previous,orderVersion,creditVersion,order,credit,note:note.replace(/[\r\n]+/g,' '),rid:crypto.randomUUID(),profile:{...q.profile,...fields}}});
+    saved=true;root.textContent=L('回执已收录。','Response received.');
+    await load();
+  });
+};
+render();load();
+</script></body></html>
