@@ -1,0 +1,27 @@
+// Generated file, DON'T EDIT IT
+package "childrenyancute-crypto/contribcheck/roles"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn catalog() -> Array[Role]
+
+pub fn resolve(String) -> Role?
+
+pub fn suggest(String) -> String?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.ToJson)
+pub(all) struct Role {
+  label : String
+  zh : String
+  uuid : String
+}
+
+// Type aliases
+
+// Traits
