@@ -9,7 +9,8 @@ import {pathToFileURL} from 'node:url';
 export function makeServer(config){
   const handle=createService(config);
   const allowed=new URL(config.origin);
-  const html=readFileSync(new URL('../_build/ContribCheck-online.html',import.meta.url));
+  const htmlPath=new URL('../_build/ContribCheck-online.html',import.meta.url);
+  const html=readFileSync(htmlPath);
   const limits=new Map();
   return createServer({requestTimeout:20000,headersTimeout:10000},async(req,res)=>{
     const respond=(status,object)=>{
@@ -23,7 +24,12 @@ export function makeServer(config){
     res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
     if(req.headers.host!==allowed.host)return respond(403,{error:'访问地址不符'});
     if(req.method==='GET'&&req.url==='/'){
-      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);return;
+      // Refresh the local UI without dropping in-memory projects or invitations.
+      let page=html;
+      if(config.preview){
+        try{page=readFileSync(htmlPath)}catch{return respond(503,{error:'Preview build unavailable'})}
+      }
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(page);return;
     }
     if(req.method!=='POST'||req.url!=='/api')return respond(404,{error:'找不到该路径'});
     if(req.headers.origin!==allowed.origin||req.headers['content-type']?.split(';')[0]!=='application/json'){

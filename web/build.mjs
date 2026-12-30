@@ -9,7 +9,7 @@ import { strict as assert } from 'node:assert';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const core = join(process.env.MOON_HOME || join(homedir(), '.moon'), 'lib', 'core');
 const read = path => readFileSync(path, 'utf8');
-const studio=read(join(root,'web/model.mjs')).replace('export function makeModel','function makeModel')+'\n'+read(join(root,'web/studio.js'));
+const studio=read(join(root,'web/messages.js'))+'\n'+read(join(root,'web/model.mjs')).replace('export function makeModel','function makeModel')+'\n'+read(join(root,'web/studio.js'));
 assert.ok(!studio.toLowerCase().includes('</script'));
 const template = read(join(root,'web/template.html'))
   .replace('<title>ContribCheck · 作者贡献声明校验</title>','<title>ContribCheck · 署名与贡献协作</title><meta id="invitation" content="">')

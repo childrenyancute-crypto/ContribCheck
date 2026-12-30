@@ -1,94 +1,137 @@
-[hidden]{display:none!important}
-body{background:#f2f4f2;color:#172d34}
-#studio,#popup,#toast{--dark:#142f3a;--accent:#096857;--edge:#dbe3df;--light:#62747a;--wash:#e2f3ec;font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"PingFang SC","Microsoft Yahei",sans-serif;overflow-wrap:anywhere;color:var(--dark)}
-#studio{width:min(1100px,94vw);margin:auto;padding:24px 0 50px}
-:is(#studio,#popup) :is(button,.upload){display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #cbd8d5;background:#fff;color:var(--dark);padding:8px 13px;border-radius:8px;cursor:pointer;font:600 13px/1.4 inherit;font-size:13px;font-weight:600;line-height:1.4;text-decoration:none;transition:background .14s;position:relative}
-:is(#studio,#popup) button.primary{background:var(--accent);color:white;border-color:var(--accent)}
-:is(#studio,#popup) button.plain{background:none;color:#627478;border-color:transparent}
-:is(#studio,#popup) button.mini{padding:5px 9px;font-size:15px}
-:is(#studio,#popup) :is(button,.upload):hover:not(:disabled){color:#084337;border-color:#72a496;background:var(--wash)}
-:is(#studio,#popup) button:disabled{opacity:.43;cursor:not-allowed}
-:is(#studio,#popup) .upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-:is(#studio,#popup) :focus-visible,.upload:focus-within{outline:3px solid #d79d4c;outline-offset:3px}
-#studio .mast,.line,.tools,.author,.banner,.byline{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
-#studio .mast,.line,.banner{justify-content:space-between}
-#studio .mast{margin-bottom:21px;font:700 22px/1.15 Georgia,serif;letter-spacing:-.5px}
-#studio .mast i{display:inline-grid;place-items:center;border-radius:8px;background:#106456;color:white;font:normal 700 18px system-ui;width:29px;height:29px;margin-right:5px}
-#studio .banner{background:#163542;color:#fff;border-radius:16px;padding:27px 29px;gap:24px;background-image:linear-gradient(112deg,#102f3f 20%,#174f52)}
-#studio .banner h1{font:500 clamp(26px,3.2vw,37px)/1.18 Georgia,"Songti SC",serif;letter-spacing:-.02em;margin:9px 0 4px;max-width:720px;overflow-wrap:anywhere}
-#studio .banner small{color:#b7dcd0;font-size:13px;letter-spacing:.08em}
-#studio .metric{width:174px}
-#studio .metric b{font:500 31px/1.4 ui-monospace,monospace;display:block}
-#studio progress{display:block;width:100%;margin-top:9px;height:6px;border-radius:6px;overflow:hidden;border:none;background:#538180;accent-color:#8de8c7}
-#studio progress::-webkit-progress-bar{background:#538180}
-#studio progress::-webkit-progress-value{background:#99f0cf}
-#studio .project-tools{margin:15px 0 19px}
-#studio nav{display:flex;gap:15px;overflow:auto;margin-bottom:18px;border-bottom:1px solid #cbd8d5}
-#studio nav button{flex-shrink:0;color:#61747b;background:none;padding:10px 5px 12px;font-size:15px;border-radius:0;border:none;border-bottom:3px solid transparent}
-#studio nav button.active{color:var(--accent);border-color:var(--accent)}
-#studio .card,#studio>.paper{background:#fff;border:1px solid var(--edge);padding:24px 26px;border-radius:14px;margin-bottom:17px;box-shadow:0 4px 10px #152b3a04}
-#studio .narrow{max-width:550px;margin:24px auto}
-:is(#studio,#popup) h2{margin:0 0 8px;font-size:21px;line-height:1.35;letter-spacing:-.025em}
-:is(#studio,#popup) h3{margin:2px 0 5px;font-weight:650;font-size:17px}
-:is(#studio,#popup) p{margin:5px 0 10px;font-size:14px;color:#43585d}
-:is(#studio,#popup) small{display:block;color:var(--light);font:400 13px/1.5 system-ui}
-#studio .pill{display:inline-flex;align-items:center;border-radius:6px;padding:3px 8px;color:#53656a;background:#edf1f3;font:550 12px/1.55 system-ui;letter-spacing:0;vertical-align:middle}
-#studio .green{color:#0d624c;background:#def2e9}
-#studio .red{color:#a22f21;background:#ffebe7}
-#studio .sand{color:#865319;background:#fcf0d7}
-#studio .author,#studio .response,#studio .section{padding:18px 0;border-top:1px solid #e5ebe8;gap:16px}
-#studio .line+.author,#studio .tools+.response,#studio .section{margin-top:16px}
-#studio .author:last-child,#studio .response:last-child{padding-bottom:0}
-#studio .flex{flex:1;min-width:160px}
-#studio .num{font:500 18px/1.5 ui-monospace,monospace;color:#64817f;align-self:flex-start}
-#studio .sub{font:500 12px system-ui;color:#627478;margin-top:9px}
-#studio .paper{border-radius:8px;background:#f9f8f3;padding:23px;margin-top:15px}
-#studio .paper h2{font:500 25px/1.3 Georgia,serif;margin:14px 0}
-#studio .paper hr{border:none;border-top:1px solid #deded7;margin:17px 0}
-#studio .byline{font-size:16px;gap:8px 22px;font-weight:600;margin-bottom:15px}
-#studio .byline sup{margin-left:3px;color:var(--accent)}
-:is(#studio,#popup) .notice{padding:12px 15px;border-radius:8px;background:#edf5f3;color:#26554e;font-size:14px;margin:13px 0}
-:is(#studio,#popup) .warn{background:#fff3df;color:#86511b}
-#studio .inset{background:#f4f7f6;border-radius:10px;padding:17px;margin:12px 0}
-#studio pre{white-space:pre-wrap;word-break:break-word;background:#132f39;color:#edf9f5;padding:16px;border-radius:10px;max-height:320px;overflow:auto;font:13px/1.65 ui-monospace,monospace}
-:is(#studio,#popup) .field{display:block;font-size:13px;font-weight:600;margin:10px 0}
-:is(#studio,#popup) :is(.field input,textarea,#link-text){display:block;width:100%;border-radius:7px;background:white;border:1px solid #bacbc6;padding:10px;color:#21363c;min-height:40px;font:normal 15px/1.5 system-ui;margin:5px 0 8px;resize:vertical}
-:is(#studio,#popup) .tick{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:14px}
-:is(#studio,#popup) :is(input[type=checkbox],input[type=radio]){width:17px;height:17px;accent-color:var(--accent)}
-.roles,.pair,.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
-#popup .roles{gap:12px;background:#f4f7f6;padding:14px;border-radius:10px;margin-bottom:15px}
-#popup .tools{margin:12px 0 16px}
-#popup .field{margin:4px 0}
-#popup{border:1px solid #bdcecb;border-radius:16px;width:min(750px,95vw);max-height:90dvh;padding:22px 25px;background:white}
-#popup::backdrop{background:#0a243670;backdrop-filter:blur(3px)}
-#popup .end{position:sticky;bottom:-23px;background:white;justify-content:flex-end;padding:12px 0;margin:0;border-top:1px solid var(--edge)}
-#studio fieldset{min-width:0;border:1px solid var(--edge);border-radius:9px;padding:17px;margin:14px 0}
-#studio legend{font-weight:600;padding:0 8px}
-#studio footer{color:#637474;font-size:13px;padding:4px}
-#toast{position:fixed;z-index:20;bottom:20px;left:50%;transform:translateX(-50%);max-width:min(560px,90vw);background:#163f42;color:white;border-radius:11px;padding:14px 19px;box-shadow:0 10px 32px #0f343943}
-#toast.bad{background:#873c2d}
-#contrib-app{padding-top:0}
-#contrib-app .masthead,#contrib-app .hero-copy{display:none}
-#contrib-app .hero{display:block;padding:14px}
-#contrib-app .summary{max-width:none}
-#contrib-app .stat{min-height:0;padding:9px 15px}
-@media(max-width:680px){
-#studio{padding-top:16px;width:94%}
-#studio .banner{padding:19px;gap:13px;display:block}
-#studio .metric{width:100%;margin-top:12px}
-#studio .metric b{display:inline;font-size:21px;margin-right:10px}
-#studio .metric small{display:inline}
-#studio .card,#studio>.paper,#studio .paper{padding:15px}
-#studio .num{display:block;width:24px}
-#studio .author{gap:10px}
-#studio .author .flex{min-width:calc(100% - 44px)}
-#studio .move{margin-left:34px}
-#studio nav{gap:9px}
-#studio nav button{font-size:14px}
-#studio .tools{gap:6px}
-#popup{padding:16px}
-.roles,.pair,.grid2{grid-template-columns:1fr}
-#toast{width:max-content}
+/* PaperDesk's Georgia / Songti pairing, with platform serif fallbacks. */
+:root {
+  color-scheme: light dark;
+  --ink: #202124; --muted: #63666b; --rule: #d0d2d5; --accent: #245794;
+  --paper: #fff; --ready: #2e5e42; --warning: #944428;
+  --font: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, "Times New Roman", serif;
 }
-#studio .trial{border-radius:11px;background:#def1e9;color:#105649;padding:13px 18px;margin:8px 0 12px;gap:12px}
-#studio .trial small{color:#346759;margin-top:3px}
+@media (prefers-color-scheme: dark) {
+  :root { --ink:#e6e6e6; --muted:#b5b5ba; --rule:#4a4a4e; --accent:#91c2fa; --paper:#1f1f21; --ready:#a6c7ab; --warning:#f2b890 }
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0 auto; width:min(100% - clamp(36px,7vw,104px),1380px); background:var(--paper); color:var(--ink); font:16px/1.6 var(--font); padding-bottom:36px; overflow-wrap:anywhere }
+body, button, input, textarea, select, pre, code, label, a, dialog, ::file-selector-button { font-family:var(--font) }
+input,textarea,button,select { font:inherit; color:inherit; border:0; border-radius:0; background:none; box-shadow:none }
+button, .upload, .file-button, a { appearance:none; padding:3px 0; color:var(--accent); font-size:14px; line-height:1.5; text-align:left; cursor:pointer; text-decoration:none }
+button:not(:disabled):hover, a:hover,.upload:hover,.file-wrap:hover .file-button, .upload:focus-within, .file-wrap:focus-within .file-button { text-decoration:underline; text-underline-offset:4px }
+button:disabled { cursor:default; color:var(--muted); opacity:.58 }
+button:focus-visible, a:focus-visible, summary:focus-visible, pre:focus-visible { outline:1px dotted currentColor; outline-offset:3px }
+.upload,.file-wrap { display:inline-flex; position:relative; overflow:hidden; align-items:center }
+.upload input,.file-wrap input { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer }
+input:not([type=file],[type=checkbox],[type=radio]),textarea { display:block; width:100%; min-width:0; padding:5px 0; font-size:16px; color:var(--ink); border-bottom:1px solid var(--rule); outline:none; caret-color:var(--accent) }
+input:not([type=file],[type=checkbox],[type=radio]):focus,textarea:focus { border-color:var(--accent) }
+textarea { resize:vertical }
+input:is([type=checkbox],[type=radio]) { accent-color:var(--accent); margin:0; width:14px; height:14px; flex:none }
+:where(h1,h2,h3,p,pre) { margin:0 }
+h1 { font-size:clamp(21px,2vw,27px); line-height:1.32; font-weight:400 }
+h2 { font-size:17px; line-height:1.5 }
+h3 { font-size:16px; line-height:1.5 }
+small,.muted,.notice,.metric,.meta,.decisions { color:var(--muted); font-size:14px; font-weight:400 }
+.warn,.remove,.bad { color:var(--warning) }
+.yes { color:var(--ready) }
+.plain { color:var(--muted) }
+.notice,.sequence { margin:10px 0 }
+.line,.tools,.mast,.title-line,.move,.tick,.rank { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px }
+.line,.title-line { justify-content:space-between }
+.grow { flex:1; min-width:0 }
+.grow small { display:block }
+.mast { min-height:54px; border-bottom:1px solid var(--rule); gap:5px 26px; padding:8px 0 }
+.mast strong { font-size:18px; letter-spacing:-.025em }
+.mast .files,.mast .language { padding-left:22px; border-left:1px solid var(--rule) }
+.mast .corner { margin-left:auto }
+.title-line { padding:23px 0 12px; gap:5px 16px; align-items:baseline }
+.title-line h1 { flex:1; min-width:min(100%,320px) }
+button.title { color:inherit; font:inherit; padding:0; overflow-wrap:anywhere }
+.metric { font-variant-numeric:tabular-nums }
+.metric b { font-size:15px; margin-left:4px; color:var(--ink); font-weight:400 }
+nav { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 clamp(17px,2.5vw,35px); border-bottom:1px solid var(--rule) }
+nav button,.formats button { font-size:15px; padding:9px 0 10px; color:var(--muted) }
+nav button.active,.formats button.active { color:var(--ink); font-weight:bold; border-bottom:1px solid currentColor; margin-bottom:-1px }
+.split { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); margin:24px 0 }
+.split>section { min-width:0; padding-right:clamp(21px,2.6vw,42px) }
+.split>section:only-child { grid-column:1/-1; padding:0 }
+.paper { min-width:0; border-left:1px solid var(--rule); padding-left:clamp(21px,2.6vw,42px); padding-bottom:12px }
+.paper .byline { font-size:17px; margin:13px 0 11px }
+.paper .unit,.paper .footnote { line-height:1.55; font-size:14px; margin-bottom:4px }
+.paper .footnote { color:var(--muted) }
+.paper .unit + .footnote { margin-top:11px }
+sup { font-size:.72em; line-height:0; padding-left:1px }
+.paper .credit { font-size:15px; margin-top:10px }
+.ruled { border-top:1px solid var(--rule); margin:23px 0 8px; padding-top:17px }
+.roster { display:grid; grid-template-columns:66px minmax(0,1fr) 57px 57px; align-items:baseline; gap:12px; padding:18px 0; border-bottom:1px solid var(--rule) }
+:lang(en) .roster { grid-template-columns:66px minmax(0,1fr) 66px 66px }
+.roster.heading { padding:20px 0 8px; color:var(--muted); font-size:13px }
+.rank { gap:8px; font-variant-numeric:tabular-nums; flex-wrap:nowrap; align-items:baseline }
+.move { gap:2px; flex-wrap:nowrap }
+.move button { color:var(--muted); font-size:16px; width:18px; text-align:center; padding:2px 0 }
+.identity { min-width:0; font-size:14px; line-height:1.55; color:var(--muted) }
+.identity h3 { margin-bottom:4px }
+.identity small { display:inline; font-size:13px; margin-left:10px }
+.identity small:empty { display:none }
+.name { color:var(--accent); font-weight:bold; font-size:17px; padding:0; overflow-wrap:anywhere }
+.decision { font-size:14px }
+.entry { border-top:1px solid var(--rule); padding:16px 0 }
+.access,.invite,.change { margin-bottom:14px }
+.invite { border-top:1px solid var(--rule); padding-top:14px }
+.response .tools,.invite .tools,.change,.response .meta { margin-top:8px }
+.response .line,.line.entry { gap:5px 12px }
+.latex .formats { margin:10px 0; gap:0 23px }
+.latex pre { white-space:pre-wrap; font-size:15px; line-height:1.6; padding:12px 0; tab-size:4 }
+#my-card,.narrow { max-width:760px; margin:24px auto }
+.narrow { max-width:480px }
+.field { display:block; font-size:14px; color:var(--muted); margin:12px 0; min-width:0 }
+.pair,.roles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px }
+.pair .field { margin:10px 0 4px }
+.tick { font-size:15px; gap:7px; flex-wrap:nowrap; cursor:pointer }
+.roles { row-gap:6px; margin:9px 0 16px }
+fieldset { margin:18px 0 10px; border:0; padding:0; min-width:0 }
+legend { font-size:15px; font-weight:bold; margin-bottom:7px; padding:0 }
+#reply-form { margin-top:6px }
+#dialog-form h3 { margin-top:10px }
+dialog { width:min(680px,95vw); max-width:none; max-height:92dvh; background:var(--paper); color:var(--ink); padding:18px 28px 0; border:0 }
+dialog::backdrop { background:rgb(20 21 24 / .28) }
+dialog h2 { margin-bottom:5px }
+#dialog-form .line:first-child { margin-bottom:6px }
+#dialog-form .line:first-child h2 { margin-bottom:0 }
+#dialog-form .field { margin:6px 0; line-height:1.4 }
+#dialog-form .pair .field { margin:5px 0 2px }
+#dialog-form .field input { padding:3px 0 }
+#dialog-form .roles { row-gap:4px; margin:5px 0 }
+#dialog-form .end { padding:9px 0 11px; margin-top:10px }
+.end { justify-content:flex-end; padding:10px 0 15px; margin-top:16px }
+dialog .end { border-top:1px solid var(--rule); position:sticky; bottom:0; background:var(--paper) }
+.end .remove { margin-right:auto }
+#form-error { position:sticky; bottom:52px; background:var(--paper); padding:6px 0 }
+#toast { position:fixed; inset:auto 0 0; background:var(--paper); border-top:1px solid var(--rule); padding:10px 4vw; font-size:14px; z-index:2 }
+@media(max-width:960px) {
+  .split { display:block; margin:18px 0 }
+  .split>section { padding:0 }
+  .paper { border-left:0; border-top:1px solid var(--rule); padding:18px 0 0; margin-top:24px }
+  .roster:last-child { border-bottom:0 }
+}
+@media(max-width:600px) {
+  .mast { gap:5px 12px }
+  .mast .corner { gap:10px }
+  .mast .files { order:3; flex-basis:100%; border:0; padding:0 }
+  .mast .language { padding-left:10px }
+  .title-line { padding-top:15px }
+  .metric,.mast small { font-size:13px }
+  nav { gap:0 17px }
+  nav button,.formats button { padding:5px 0; font-size:14px }
+  .roster,:lang(en) .roster { grid-template-columns:46px minmax(0,1fr) auto auto; gap:4px 9px; padding:13px 0 }
+  .move { gap:0 }
+  .rank { gap:3px; flex-wrap:wrap }
+  .decision,.decision span,.roster.heading { font-size:12px }
+  .identity,.identity small,.unit { font-size:13px }
+  .identity small { display:block; margin:0 }
+  .name { font-size:15px }
+  dialog { padding:13px 17px 0 }
+  .pair,.roles { grid-template-columns:1fr }
+  .tools { gap:5px 13px }
+}
+.field textarea { min-height:0; height:auto; line-height:1.45 }
+#popup .field textarea { min-height:0; height:3.3em }
+#popup input:focus-visible,#popup textarea:focus-visible { outline:0; border-bottom-color:var(--accent) }
+#popup input[type=checkbox]:focus-visible { outline:1px dotted var(--accent) }
+#contrib-app code,#contrib-app pre,#contrib-app textarea,#contrib-app button { font-family:var(--font) }

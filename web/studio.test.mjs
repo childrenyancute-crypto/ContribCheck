@@ -121,3 +121,88 @@ test('local online rehearsal: new project, invite, mailbox, feedback, refresh, r
   assert.match(guest.$('#toast').textContent,/会话/);
   await o.click('delete');assert.equal(o.$('[data-act=delete]'),null);
 });
+
+test('switching languages preserves cards, reviews, order choices and manuscript text',async t=>{
+  const o=desk(t);
+  await o.click('language');
+  assert.equal(o.w.document.documentElement.lang,'en');
+  assert.match(o.$('#studio').textContent,/Author contributions/);
+  for (const page of ['authors','order','review','export','card']){
+    await o.go(page);
+    assert.doesNotMatch(o.$('#studio').textContent.replace('中文',''),/\p{Script=Han}/u);
+  }
+  o.$('#my-card [name=family]').value='赵';
+  o.$('#my-card [name=affiliations]').value='First lab\n第二单位';
+  await o.click('language');
+  assert.equal(o.$('#my-card [name=family]').value,'赵');
+  assert.equal(o.$('#my-card [name=affiliations]').value,'First lab\n第二单位');
+  await o.go('review');await o.click('language');
+  await o.click('personal');
+  const guest=desk(t,await o.last());
+  assert.equal(guest.w.document.documentElement.lang,'en');
+  guest.$('[name=family]').value='Lin-Smith';
+  guest.$('[name=order][value=no]').checked=true;
+  guest.$('[name=credit][value=yes]').checked=true;
+  guest.$('[name=note]').value='调整第一作者';
+  await guest.click('language');
+  assert.equal(guest.$('[name=family]').value,'Lin-Smith');
+  assert.equal(guest.$('[name=note]').value,'调整第一作者');
+  assert.equal(guest.$('[name=credit]:checked').value,'yes');
+  assert.equal(guest.$('[name=order]:checked').value,'no');
+  await o.go('order');await o.click('collect');await o.click('anon');
+  const voter=desk(t,await o.last());
+  await voter.click('rank-down','0');
+  await voter.click('language');
+  assert.match(voter.$('.entry').textContent,/Rui Chen/);
+});
+
+test('language change preserves text and current results in the standalone CRediT checker',async t=>{
+  const o=desk(t);
+  await o.go('checker');
+  const source=o.$('#source-input');
+  source.value='id,name,role\np1,"Test, Name",Software';
+  source.dispatchEvent(new o.w.Event('input',{bubbles:true}));
+  await o.click('language');
+  assert.equal(source.value,'id,name,role\np1,"Test, Name",Software');
+  assert.match(o.$('#statement-box').textContent,/Test, Name/);
+  assert.doesNotMatch(o.$('#input-title').textContent,/\p{Script=Han}/u);
+  await o.click('language');
+  assert.match(o.$('#input-title').textContent,/贡献/);
+  assert.equal(source.value,'id,name,role\np1,"Test, Name",Software');
+});
+
+test('the author name opens edit, with working role checkboxes and removal in the dialog', async t=>{
+  const o=desk(t);
+  assert.equal(o.$('#studio [data-act=remove]'),null);
+  await o.click('edit');
+  assert.equal(o.w.document.querySelectorAll('#popup input[name=roles]').length,14);
+  o.$('#popup input[value=Software]').checked=true;
+  await o.submit('#dialog-form');
+  assert.match(o.$('.paper .credit').textContent,/Software/);
+  await o.click('edit');await o.click('remove');
+  assert.equal(o.$('#popup').open,false);
+  assert.equal(o.w.document.querySelectorAll('#studio [data-act=edit]').length,2);
+});
+
+test('checker localizes the example, retains the baseline, and compares revised roles',async t=>{
+  const o=desk(t);await o.go('checker');
+  const source=o.$('#source-input');
+  assert.match(o.$('#input-count').textContent,/^7 /);
+  o.$('#load-ok').click();
+  o.$('#remember').click();
+  assert.match(o.$('#draft-note').textContent,/一致/);
+  await o.click('language');
+  assert.doesNotMatch(o.$('#contrib-app').textContent,/\p{Script=Han}/u);
+  source.value=source.value.replace('Software','Supervision');
+  source.dispatchEvent(new o.w.Event('input',{bubbles:true}));
+  assert.match(o.$('#draft-results').textContent,/Supervision/);
+  assert.match(o.$('#draft-results').textContent,/Software/);
+  await o.click('language');
+  assert.match(o.$('#draft-results').textContent,/新增分工/);
+  o.$('#download-statement').click();
+  assert.match(await o.last(),/Supervision/);
+  o.$('#load-error').click();
+  assert.equal(o.$('#download-statement').disabled,true);
+  o.$('.issue').click();
+  assert.match(source.value.slice(source.selectionStart,source.selectionEnd),/Conceptualization/);
+});
