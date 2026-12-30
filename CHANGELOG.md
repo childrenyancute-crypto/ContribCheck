@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.0 · local preview
+
+- Added single-author invitations, email verification, revocation, live progress, and a loopback rehearsal with a simulated inbox.
+- Added private ordering rounds with grouped alternatives, optional participation, an alphabetical fallback, and named final approval.
+
+## 0.2.0 · included in 0.3
+
+- Added reusable academic cards, offline author pages, versioned receipts, separate byline and contribution checks, and review of profile changes.
+- Added copyable author and contribution blocks plus example documents for six LaTeX templates.
+
 ## 0.1.0
 
 - Added CSV and TSV import with physical line numbers, 14 CRediT roles and UUID lookup.

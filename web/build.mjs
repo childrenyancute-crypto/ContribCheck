@@ -9,7 +9,13 @@ import { strict as assert } from 'node:assert';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const core = join(process.env.MOON_HOME || join(homedir(), '.moon'), 'lib', 'core');
 const read = path => readFileSync(path, 'utf8');
-const template = read(join(root,'web/template.html'));
+const studio=read(join(root,'web/model.mjs')).replace('export function makeModel','function makeModel')+'\n'+read(join(root,'web/studio.js'));
+assert.ok(!studio.toLowerCase().includes('</script'));
+const template = read(join(root,'web/template.html'))
+  .replace('<title>ContribCheck · 作者贡献声明校验</title>','<title>ContribCheck · 署名与贡献协作</title><meta id="invitation" content="">')
+  .replace('</head>',()=>'<style>'+read(join(root,'web/studio.css'))+'</style></head>')
+  .replace('<main id="contrib-app">','<main id="studio"></main><dialog id="popup"></dialog><div id="toast" hidden role="status"></div><main id="contrib-app" hidden>')
+  .replace('</body>',()=>'<script>\n'+studio+'\n</script></body>');
 const source = read(join(root,'_build/js/debug/build/cli/cli.js'));
 const notice = [read(join(root,'LICENSE')),read(join(core,'LICENSE')),read(join(core,'NOTICE'))].join('\n');
 const marker = '<!--CONTRIB_ENGINE-->';
@@ -18,7 +24,7 @@ const engine = source.replace(/^\s*\/\/# sourceMappingURL=.*$/gm,'')
   .replace(/export\s*\{([^}]*)\}/, (_, declarations) => declarations.split(',').map(pair=>{
     const [local,external]=pair.trim().split(/\s+as\s+/);
     assert.ok(/^[\w$]+$/.test(local));
-    assert.ok(['checkContributions','compareDrafts'].includes(external));
+    assert.ok(['checkContributions','compareDrafts','evaluateOrder','renderTex'].includes(external));
     return 'window.'+external+' = '+local+';';
   }).join('\n')).replace(/<\/script/ig,'<\\/script');
 const bundle = '(function(){\n'+engine+'\n})();';
@@ -40,9 +46,12 @@ assert.ok(!html.includes(root));
 assert.ok(!/src="https?:|sourceMappingURL=/.test(html));
 assert.ok(html.includes("connect-src 'none'"));
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
-assert.equal(scripts.length,2);
+assert.equal(scripts.length,3);
 for (const [,script] of scripts) new Script(script);
 const output = join(root,'_build','ContribCheck.html');
 mkdirSync(join(root,'_build'),{recursive:true});
 writeFileSync(output,html);
 console.log('Built and checked _build/ContribCheck.html');
+
+const service = html.replace('</head>','<meta id="online-mode"></head>').replace("connect-src 'none'","connect-src 'self'");
+writeFileSync(join(root,'_build','ContribCheck-online.html'),service);

@@ -2,15 +2,42 @@
 
 [![Verify](https://github.com/childrenyancute-crypto/ContribCheck/actions/workflows/verify.yml/badge.svg)](https://github.com/childrenyancute-crypto/ContribCheck/actions/workflows/verify.yml)
 
-**论文作者贡献声明校验与修订对比** · Offline CRediT statement checker and draft comparison in MoonBit.
+**论文署名、贡献确认与 LaTeX 排版** · ContribCheck 0.3 本机试用版
+
+负责人可以给每位作者一份只需填写本人资料的确认页。所有人核对同一份作者名单、通讯标记、单位和 CRediT 贡献声明。署名与贡献分别确认，改动对应内容后须重新确认。原有的 CSV 和 TSV 工具在「贡献表校验」中独立使用。
+
+## 跑一轮三人协作
+
+使用 [MoonBit 稳定版](https://www.moonbitlang.com/download/) 和 Node.js 26。只用离线单页时，构建完成后无需安装运行环境。
+
+```sh
+npm ci --ignore-scripts
+npm run demo
+npm run preview
+```
+
+1. 访问 [本机演练](http://127.0.0.1:4178/)，点击「开启本机演练」。保存自动下载的 `owner.cc.json`，重新打开时可在「收集确认」中导入。演练只用虚构资料，停止服务后数据和访问凭证一起失效。
+2. 在「收集确认」为一人生成专属链接，另开邀请页，使用页面显示的模拟验证码。填入学术名片或直接修改本人资料，分别确认署名、贡献，或写明修改建议。返回负责人页查看进度。更改本人资料需负责人处理，再确认新版。
+3. 在「排序提案」也可以先征集完整名单。在线每人每轮限一次。结束后合并相同方案，团队讨论并选出一份草案。无人提案时按姓氏、名字排序，可指定排序拼写。纯汉字姓氏且未填拼写时按拼音排序，请复核多音字。无人回复和得票最多均不会自动通过。
+4. 在「LaTeX 导出」选择 REVTeX、elsarticle、sn-jnl、IEEEtran 会议版、AASTeX 6.3.1 或 article。复制署名和贡献片段到现有稿件，或全员确认后下载文件。完整样例用于检查排版，需要相应模板及宏包。中文样稿请用 XeLaTeX 和支持中文的字体。请核对 PDF、目标期刊规则及全文批准情况。
+
+## 无网络时
+
+直接打开 `_build/ContribCheck.html`，网络恢复后也不会自动上传。先保存 `paper.cc.json`，再私发每人各自的 `review-*.html`。合作者可打开个人页、核对公开资料、填写自己并下载回执。负责人重新打开原项目，导入每份回执再保存。请自行核验离线来源。同一份或旧版回执不会覆盖新回复。单独的 `academic.card.json` 可跨项目复用，不含论文分工、作者顺序或通讯身份。
+
+匿名征集时所有人使用同一份 `order-review.html`。交回的方案文件不含提案人编号，传递渠道仍可能暴露身份。离线不能核验一人一份。在线只向负责人显示汇总，参与记录与排序内容分开保存，无法保证对服务器管理者或小团队绝对匿名。混合收集时请避免一人同时走两条渠道。项目、凭证、个人页、名片和回执都是敏感文件，请私下保管。
+
+[服务配置与数据说明](server/README.md) · [排序和确认规则](consensus/) · [排版实现](tex/) · [版本记录](CHANGELOG.md)
+
+## 贡献表校验与修订对比
 
 返修时，合作者发来一张新表。原来的第三位作者少了 Software，新加入一位作者，前两位作者顺序也变了。ContribCheck 把这三件事分别列出来，供团队确认。只调整角色排列、大小写或中英文写法，不会被算成分工变化。
 
-[下载离线页面](https://github.com/childrenyancute-crypto/ContribCheck/releases/download/v0.1.0/ContribCheck.html) · [原稿](examples/team.csv) · [修订稿](examples/revision.csv) · [问题示例](examples/review.csv)
+[旧版 0.1 单表校验器](https://github.com/childrenyancute-crypto/ContribCheck/releases/download/v0.1.0/ContribCheck.html) · [原稿](examples/team.csv) · [修订稿](examples/revision.csv) · [问题示例](examples/review.csv)
 
-## 一分钟试用
+### 试用贡献表
 
-1. 下载后用浏览器打开 `ContribCheck.html`。页面不需要联网，也不会把名单发到服务器。
+1. 在离线页面切换到「贡献表校验」。页面不需要联网，也不会把名单发到服务器。
 2. 加载有误示例，点击错误跳到对应行。试着将 `Softwrae` 改为 `Software`，查看剩余问题。建议不会自动写回原文。
 3. 加载无误示例，查看每位作者承担的角色和每个角色对应的作者编号。复制英文声明或下载为纯文本。
 4. 导入原稿并设为对照稿，再导入修订稿。页面会列出新增的 p4、共同作者顺序变化，以及 p3 移除的 Software。对照稿只保留在当前页面内存中，刷新后清除。
@@ -42,7 +69,7 @@ p2,Rui Chen,数据整理
 
 ## 本地构建与测试
 
-需要 [MoonBit 稳定版](https://www.moonbitlang.com/download/) 和 Node.js 22 或更新版本。本地验证使用 moon 0.1.20261218。无需安装 npm 包。
+需要 [MoonBit 稳定版](https://www.moonbitlang.com/download/) 和 Node.js 26。本地验证使用 moon 0.1.20261218。完整测试需要先安装依赖。
 
 ```sh
 git clone https://github.com/childrenyancute-crypto/ContribCheck.git
@@ -52,9 +79,8 @@ moon check
 moon build
 moon test
 moon test --target js
-moon build --target js
-node --test cli/*.test.mjs
-node web/build.mjs
+npm ci --ignore-scripts
+npm test
 ```
 
 打开生成的 `_build/ContribCheck.html`。也可以运行以下命令，最后一项故意演示错误并返回 1。

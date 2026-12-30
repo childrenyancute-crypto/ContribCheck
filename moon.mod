@@ -1,6 +1,6 @@
 name = "childrenyancute-crypto/contribcheck"
 
-version = "0.1.0"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -10,4 +10,4 @@ license = "Apache-2.0"
 
 keywords = [ "credit", "publishing", "metadata", "contributor-roles" ]
 
-description = "Validate research contributor roles from CSV or TSV and produce reviewable CRediT statements."
+description = "Review author order and CRediT statements, collect approvals and generate LaTeX author blocks."

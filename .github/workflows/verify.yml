@@ -23,9 +23,10 @@ jobs:
           moon build
           moon test
           moon test --target js
-      - name: Exercise the clients and assemble the offline demo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Exercise the clients, offline page and collaboration service
         run: |
-          node --version
-          moon build --target js
-          node --test cli/*.test.mjs
-          node web/build.mjs
+          npm ci --ignore-scripts
+          npm test
