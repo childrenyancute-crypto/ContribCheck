@@ -1,0 +1,31 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the stable MoonBit toolchain
+        run: |
+          curl --fail --show-error --silent --location --retry 3 https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/moon-install.sh"
+          bash "$RUNNER_TEMP/moon-install.sh"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check the library and run tests on both targets
+        run: |
+          moon version --all
+          moon fmt --check
+          moon check
+          moon build
+          moon test
+          moon test --target js
+      - name: Exercise the clients and assemble the offline demo
+        run: |
+          node --version
+          moon build --target js
+          node --test cli/*.test.mjs
+          node web/build.mjs
