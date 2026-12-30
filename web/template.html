@@ -43,11 +43,11 @@
     .mark svg { width:22px; height:22px; }
     .edition { color:var(--muted); font:600 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.13em; text-transform:uppercase; }
     .edition::before { content:""; display:inline-block; width:7px; height:7px; margin-right:8px; border-radius:50%; background:#d17a5a; box-shadow:0 0 0 4px rgba(209,122,90,.15); }
-    .hero { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1.14fr) minmax(290px,.86fr); gap:28px; align-items:center; padding:30px 34px; border-radius:22px; color:#fff; background:linear-gradient(132deg, #122b3c 0%, #1e4a55 68%, #376b6b 110%); box-shadow:var(--shadow); }
+    .hero { position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1.14fr) minmax(290px,.86fr); gap:28px; align-items:center; padding:22px 28px; border-radius:22px; color:#fff; background:linear-gradient(132deg, #122b3c 0%, #1e4a55 68%, #376b6b 110%); box-shadow:var(--shadow); }
     .hero::after { content:""; position:absolute; width:260px; height:260px; right:-52px; top:-116px; border:25px solid rgba(255,255,255,.09); border-radius:50%; box-shadow:0 0 0 18px rgba(255,255,255,.035), 0 0 0 43px rgba(255,255,255,.025); }
     .hero-copy, .summary { position:relative; z-index:1; }
     .kicker { color:#a7eadc; font:650 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.17em; }
-    h1 { margin:11px 0 9px; font-size:clamp(27px,4.5vw,42px); line-height:1.12; letter-spacing:-.055em; }
+    h1 { margin:11px 0 9px; font-size:clamp(23px,3.3vw,36px); line-height:1.12; letter-spacing:-.055em; }
     .hero p { max-width:610px; margin:0; color:#d4e5e6; font-size:14px; }
     .summary { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
     .stat { min-height:113px; padding:16px 18px; border:1px solid rgba(255,255,255,.15); border-radius:14px; background:rgba(10,35,48,.28); color:#c9dedf; font-size:12px; }
@@ -77,6 +77,12 @@
     .input-footer .engine { display:inline-flex; align-items:center; gap:6px; }
     .engine-dot { width:6px; height:6px; border-radius:50%; background:#c95745; }
     .engine-dot.ready { background:#138978; box-shadow:0 0 0 3px rgba(19,137,120,.13); }
+    .draft { border-top:1px solid var(--line); margin:2px 21px 20px; padding-top:14px; color:var(--navy); font-size:13px; }
+    .draft p { font-size:12px; color:var(--muted); margin:6px 0; }
+    .draft ul { margin:9px 0 0; padding:10px 12px 10px 28px; border-radius:8px; background:var(--teal-soft); }
+    .draft ul:empty { display:none; }
+    .draft ul,.person-list,.issue-list { max-height:360px; overflow:auto; }
+    .draft,.issue,.person-card,.statement-box,.role-line { overflow-wrap:anywhere; }
     .issues { min-height:90px; padding:13px 21px 19px; }
     .issue-list { display:grid; gap:7px; }
     .issue { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:start; width:100%; padding:9px 11px; border:1px solid #efd5ce; border-radius:9px; text-align:left; color:#683b34; background:var(--coral-soft); }
@@ -159,13 +165,13 @@
 
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <div class="kicker">AUTHORSHIP DESK / 01</div>
-        <h1 id="hero-title">让贡献声明<br>经得起提交前复核</h1>
-        <p>把作者、编号和 CRediT 角色放进一张轻量表格。ContribCheck 在本机检查拼写、重复分配与身份冲突，再生成一份可复制的英文贡献声明。</p>
+        <div class="kicker">CONTRIBUTOR ROLES</div>
+        <h1 id="hero-title">论文作者贡献声明校验</h1>
+        <p>粘贴作者分工表，核对 14 种 CRediT 角色并生成英文声明。返修时还可以比较两稿的署名顺序和分工变化。</p>
       </div>
       <div class="summary" aria-live="polite">
         <div class="stat good"><span>已识别作者</span><b id="stat-people">—</b><small>按编号保留身份</small></div>
-        <div class="stat bad"><span>需要处理</span><b id="stat-issues">—</b><small>逐行显示原因</small></div>
+        <div class="stat bad"><span>错误与提醒</span><b id="stat-issues">—</b><small>逐行显示原因</small></div>
       </div>
     </section>
 
@@ -181,7 +187,7 @@
           <button id="clear-input" type="button">清空</button>
           <span class="file-wrap"><span class="file-button">导入本地文件</span><input id="file-input" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain" aria-label="导入 CSV 或 TSV 文件"></span>
         </div>
-        <div class="input-note">表头使用 <code>id,name,role</code>，同一作者可以占多行；文本不会被自动纠正。</div>
+        <div class="input-note">表头使用 <code>id,name,role</code>。每行一项分工，同一作者请沿用相同编号。</div>
         <div class="editor-wrap">
           <label class="sr-only" for="source-input">贡献表 CSV 或 TSV 文本</label>
           <textarea id="source-input" spellcheck="false" wrap="off" aria-describedby="input-help"></textarea>
@@ -190,11 +196,20 @@
         <div class="issues" aria-live="polite">
           <div class="issue-list" id="issue-list"></div>
         </div>
+        <div class="draft">
+          <strong>两稿对比</strong>
+          <div class="result-actions">
+            <button type="button" id="remember" disabled>设为对照稿</button>
+            <button type="button" id="forget" disabled>清除对照稿</button>
+          </div>
+          <p id="draft-note" role="status"></p>
+          <ul id="draft-results"></ul>
+        </div>
       </section>
 
       <section class="panel result-panel" aria-labelledby="result-title">
         <div class="panel-head">
-          <div><h2 id="result-title">审阅结果</h2><p>声明只在整表无错误时开放</p></div>
+          <div><h2 id="result-title">审阅结果</h2><p>存在错误时暂停导出，提醒不影响导出</p></div>
           <div class="eyebrow">OUTPUT</div>
         </div>
         <div class="result-body">
@@ -231,7 +246,6 @@
   <script>
     (() => {
       "use strict";
-      const root = document.getElementById("contrib-app");
       const $ = (id) => document.getElementById(id);
       const input = $("source-input");
       const errorExample = [
@@ -253,9 +267,9 @@
         "A03,Wang Yue,Writing – review & editing"
       ].join("\n");
       const staticCatalog = [
-        ["Conceptualization", "构思"], ["Data curation", "数据整理"], ["Formal analysis", "形式分析"],
-        ["Funding acquisition", "经费获取"], ["Investigation", "调查研究"], ["Methodology", "方法论"],
-        ["Project administration", "项目管理"], ["Resources", "资源提供"], ["Software", "软件"],
+        ["Conceptualization", "研究构想"], ["Data curation", "数据整理"], ["Formal analysis", "形式分析"],
+        ["Funding acquisition", "经费获取"], ["Investigation", "调查研究"], ["Methodology", "研究方法"],
+        ["Project administration", "项目管理"], ["Resources", "资源提供"], ["Software", "软件实现"],
         ["Supervision", "监督指导"], ["Validation", "验证"], ["Visualization", "可视化"],
         ["Writing – original draft", "初稿撰写"], ["Writing – review & editing", "审阅与编辑"]
       ];
@@ -279,9 +293,9 @@
         engine_unavailable: "校验引擎未加载",
         engine_error: "校验引擎运行异常",
         invalid_result: "校验结果无效",
-        file_encoding: "文件编码需要处理"
+        file_encoding: "未导入新文件"
       };
-      let currentResult = null;
+      let baseline = null;
       let runToken = 0;
       let fileWarning = "";
 
@@ -357,7 +371,13 @@
           const body = make("span");
           const label = issueLabels[issue.code] || "需要检查的数据";
           body.append(make("span", "issue-code", label));
-          const detail = issue.detail ? "：" + issue.detail : "。请检查此行后重新校验";
+          const hints = {
+            duplicate_role: "首次出现在第 " + issue.detail + " 行",
+            unknown_role: "是否想写 " + issue.detail + "？",
+            conflicting_name: "此前登记为 " + issue.detail,
+            same_name: "另一位作者的编号为 " + issue.detail
+          };
+          const detail = issue.detail ? " · " + (hints[issue.code] || issue.detail) : " · 请核对原表";
           body.append(make("span", "issue-detail", detail));
           button.append(body, make("span", "issue-arrow", line > 0 ? "↗" : ""));
           if (line > 0) button.addEventListener("click", () => focusIssue(line));
@@ -423,8 +443,36 @@
         } : null;
       }
 
+      function compare(result) {
+        const note = $("draft-note");
+        const list = $("draft-results");
+        list.replaceChildren();
+        $("remember").disabled = !result.statement || Boolean(fileWarning) || baseline !== null;
+        $("forget").disabled = baseline === null;
+        if (baseline === null) {
+          note.textContent = "先将无错误的表格设为对照稿，再修改内容或导入新稿。刷新页面会清除对照稿。";
+          return;
+        }
+        note.textContent = "已保留对照稿。当前表格有错误，对比暂停。";
+        if (!result.statement || fileWarning) return;
+        const diff = JSON.parse(window.compareDrafts(baseline, input.value));
+        if (!diff.valid) return;
+        const line = text => list.append(make("li", "", text));
+        if (diff.added.length) line("新增作者：" + diff.added.join("、"));
+        if (diff.removed.length) line("移除作者：" + diff.removed.join("、"));
+        if (diff.order_changed) line("两稿共有作者的相对顺序发生了变化");
+        for (const d of diff.changed) {
+          if (d.old_name !== d.new_name) line(d.id + " 姓名：" + d.old_name + " → " + d.new_name);
+          if (d.roles_added.length) line(d.id + " 新增分工：" + d.roles_added.join("、"));
+          if (d.roles_removed.length) line(d.id + " 移除分工：" + d.roles_removed.join("、"));
+        }
+        note.textContent = list.children.length ? "请逐项确认以下变化。对照稿仅保留到页面刷新。" : "对照稿已保留。暂未发现人员、顺序或分工变化。";
+      }
+      $("remember").addEventListener("click", () => { baseline = input.value; check(); });
+      $("forget").addEventListener("click", () => { baseline = null; check(); });
+
       function render(result) {
-        currentResult = result;
+        compare(result);
         const issues = result.issues;
         const hasErrors = issues.some((issue) => issue.severity !== "warning");
         $("stat-people").textContent = String(result.people.length);
@@ -440,13 +488,14 @@
         const caption = $("status-caption");
         const statement = $("statement-box");
         if (!issues.length && result.statement) {
-          badge.textContent = "可以提交前复核"; badge.className = "status-badge good";
-          caption.textContent = "整表通过，声明已生成";
+          badge.textContent = "校验通过"; badge.className = "status-badge good";
+          caption.textContent = "请与合作者核实分工";
           statement.textContent = result.statement;
           setDownload(result.statement, true);
         } else if (hasErrors) {
           badge.textContent = "需要处理"; badge.className = "status-badge";
-          caption.textContent = issues.length + " 个问题阻止声明导出";
+          const errors = issues.filter(i => i.severity !== "warning").length;
+          caption.textContent = errors + " 个错误，" + (issues.length - errors) + " 条提醒";
           statement.textContent = "先处理左侧问题。声明会在整表无错误后生成。";
           setDownload("", false);
         } else {
@@ -460,30 +509,33 @@
       function check() {
         const token = ++runToken;
         const result = runEngine(input.value);
-        if (fileWarning) result.issues = result.issues.concat([{ line: 0, code: "file_encoding", detail: fileWarning, severity: "warning" }]);
+        if (fileWarning) result.issues = result.issues.concat([{ line: 0, code: "file_encoding", detail: fileWarning, severity: "error" }]);
         if (token === runToken) render(result);
       }
 
       $("load-error").addEventListener("click", () => { fileWarning = ""; input.value = errorExample; check(); input.focus(); });
       $("load-ok").addEventListener("click", () => { fileWarning = ""; input.value = validExample; check(); input.focus(); });
       $("clear-input").addEventListener("click", () => { fileWarning = ""; input.value = ""; check(); input.focus(); });
-      $("file-input").addEventListener("change", (event) => {
+      $("file-input").addEventListener("change", async (event) => {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.addEventListener("load", () => {
-          const text = typeof reader.result === "string" ? reader.result : "";
-          if (text.includes("\uFFFD")) {
-            fileWarning = "文件可能不是 UTF-8 编码，原文本未替换。请另存为 UTF-8 后再导入。";
-            check();
-            return;
-          }
-          fileWarning = "";
-          input.value = text.replace(/^\uFEFF/, "");
-          check();
-        });
-        reader.readAsText(file, "UTF-8");
         event.target.value = "";
+        const token = ++runToken;
+        if (file.size > 4194304) {
+          fileWarning = "文件过大，保留原表。请缩小后重试。";
+          check();
+          return;
+        }
+        try {
+          const bytes = await file.arrayBuffer();
+          if (token !== runToken) return;
+          input.value = new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+          fileWarning = "";
+        } catch (_) {
+          if (token !== runToken) return;
+          fileWarning = "保留原表。请确认文件可读且为 UTF-8 编码。";
+        }
+        check();
       });
       input.addEventListener("input", () => { fileWarning = ""; check(); });
       input.value = errorExample;
