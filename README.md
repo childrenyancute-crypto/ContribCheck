@@ -2,17 +2,33 @@
 
 [![Verify](https://github.com/childrenyancute-crypto/ContribCheck/actions/workflows/verify.yml/badge.svg)](https://github.com/childrenyancute-crypto/ContribCheck/actions/workflows/verify.yml)
 
-**论文署名、贡献确认与 LaTeX 排版** · ContribCheck 0.3 本机试用版
+**论文署名、贡献确认与 LaTeX 排版** · ContribCheck 0.3.0
+
+**[下载 12 页离线导览](https://github.com/childrenyancute-crypto/ContribCheck/releases/download/v0.3.0/ContribCheck-tour.html)**　·　[下载离线工作台](https://github.com/childrenyancute-crypto/ContribCheck/releases/download/v0.3.0/ContribCheck.html)　·　[查看版本说明](https://github.com/childrenyancute-crypto/ContribCheck/releases/tag/v0.3.0)
+
+下载后用桌面浏览器打开 HTML 文件。无需安装、注册或联网。导览使用三位虚构作者，每次翻页都会载入预设进度。实际处理稿件请用离线工作台，妥善保存含个人信息的文件。
+
+### 试走一轮署名确认
+
+- **第 1–5 页**　建立名单，匿名提议由 Rui Chen 署名第一。查看候选排序如何成为待确认草案。
+- **第 6–9 页**　给每人分发个人页。Mei Lin 同意贡献声明，对排序提出异议。三份回执只计两人通过。调整排序后，旧的署名确认失效，贡献确认保留。
+- **第 10–12 页**　全员确认后，试用六种 LaTeX 模板。最后一页用另一份虚构数据展示贡献表纠错。
+
+### 工作台与实现
 
 负责人可以给每位作者一份只需填写本人资料的确认页。所有人核对同一份作者名单、通讯标记、单位和 CRediT 贡献声明。署名与贡献分别确认，改动对应内容后须重新确认。原有的 CSV 和 TSV 工具在「贡献表校验」中独立使用。
 
 右上角可切换中文和英文。点击标题可修改稿件名称，点击作者姓名可编辑资料或移除作者。语言切换不会翻译稿件内容。
 
-## 在自己的 Mac 上收集资料
+核心规则由 MoonBit 实现。可从[四个导出入口](cli/main.mbt)追踪到[贡献校验](review.mbt)、[两稿对比](changes.mbt)、[署名排序与版本确认](consensus/)和[LaTeX 生成](tex/)。网页通过编译后的 JavaScript 调用这些规则。[网页界面与项目操作](web/)、[可选协作服务](server/)和[导览](tour/)另用 JavaScript 编写，菜单栏启动器使用 Swift。
+
+## 在自己的 Mac 上收集资料（在线采集为实验性功能）
+
+**实验性在线采集**默认关闭。免费中转实测出现过限速、页面加载中断和提交超时，不能保证每位合作者顺利填报。建议先用虚构数据试验，重要或保密材料请走离线确认流程。
 
 构建后运行 `npm run host`，打开[本机工作台](http://127.0.0.1:4180/)。本项目的 macOS 工作目录还可以运行 `zsh macos/build-app.sh`，然后双击相邻的 `MoonBit准备/ContribCheck.app`。启动器使用本机的 `/opt/homebrew/bin/node` 和此源码目录。
 
-新建项目，加入作者，点「开启采集」。工作台为每个人生成专属链接，按姓名逐一复制、私发。对方打开即可填写自己的资料。负责人可以撤销单人链接，或点「停止采集」让全部链接失效。项目自动保存在本机，下次打开不会自动联网采集。关闭浏览器标签不会退出应用。
+新建项目，加入作者，点右上角的采集开关。工作台为每个人生成专属链接，按姓名逐一复制、私发。对方打开即可填写自己的资料。负责人可以撤销单人链接，或点「停止采集」让全部链接失效。项目自动保存在本机，下次打开不会自动联网采集。关闭浏览器标签不会退出应用。
 
 采集期间请保持电脑联网、唤醒。临时地址由 [localhost.run](https://localhost.run/docs/free-tier) 提供，可能提前轮换或中断。中转方能看到传输内容。链接持有人可代填，未经邮箱核验，建议用虚构资料试用。详见[运行说明](server/README.md)。
 
@@ -99,7 +115,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-打开生成的 `_build/ContribCheck.html`。也可以运行以下命令，最后一项故意演示错误并返回 1。
+`npm run demo` 会生成 `_build/ContribCheck.html` 和 `_build/ContribCheck-tour.html`。两份文件均可单独打开。也可以运行以下命令，最后一项故意演示错误并返回 1。
 
 ```sh
 node cli/check.mjs --statement examples/team.csv

@@ -200,13 +200,13 @@
   const activeShare=()=>!['off','other'].includes(sharing.phase);
   function shareControl(){
     if(sharing.phase==='other')return btn('resume',L('返回采集项目','Active project'));
-    if(!activeShare())return btn('begin',L('开启采集','Start collection'),'primary','',!p.authors.length||p.phase==='choose',
-      L('开启采集 · 通过 localhost.run 生成临时私密链接','Start collection · Temporary private links via localhost.run'));
+    if(!activeShare())return btn('begin',L('开启采集（实验性）','Start collection (Experimental)'),'primary','',!p.authors.length||p.phase==='choose',
+      L('开启采集（实验性） · 通过 localhost.run 生成临时私密链接','Start collection (Experimental) · Temporary private links via localhost.run'));
     const status={
       starting:L('正在连接','Connecting'),checking:L('正在验证','Checking access'),
       ready:L('采集中','Collecting'),unverified:L('外网待验证','Access unverified')
     };
-    return `<small class="${sharing.phase==='unverified'?'warn':'yes'}">${status[sharing.phase]}</small>`+
+    return `<small class="warn">${L('实验性','Experimental')}</small><small class="${sharing.phase==='unverified'?'warn':'yes'}">${status[sharing.phase]}</small>`+
       btn('end',sharing.phase==='starting'?L('取消','Cancel'):L('停止采集','Stop collection'));
   }
   function shareNote(){
@@ -219,7 +219,7 @@
         interrupted:L('连接已断开，重新开启后请分发新链接。','Disconnected. Restart and send new links.'),
         expired:L('本轮链接已过期，请重新开启采集。','Links expired. Start a new collection.')
       };
-      return problems[sharing.problem]?note(problems[sharing.problem],true):note(L('开启后通过 localhost.run 临时中转。每位作者一个链接，无需注册。','Temporary links via localhost.run. One per author, no sign-in.'));
+      return problems[sharing.problem]?note(problems[sharing.problem],true):note(L('开启后通过 localhost.run 临时中转。每位作者一个链接，无需注册。免费中转可能限速或超时，必要时可使用离线个人页。','Temporary relay via localhost.run. One private link per author. The free relay may throttle or time out. Use an offline review page if needed.'));
     }
     const until=new Date(sharing.expires).toLocaleString(L('zh-CN','en'),{dateStyle:'short',timeStyle:'short'});
     return (sharing.phase==='unverified'?note(L('外网响应较慢或不可用。请先用其他网络试开，必要时下载个人确认页。','Public access is slow or unavailable. Try another network or download a review page.'),true):'')+
@@ -235,11 +235,12 @@
     const s=state();
     const names={given:L('名','Given name'),family:L('姓','Family name'),contact:L('邀请邮箱','Invitation email'),email:L('通讯邮箱','Public email'),orcid:'ORCID',sortKey:L('排序拼写','Sort name'),affiliations:L('单位','Affiliations')};
     const access=hosting?(online?btn('refresh',L('刷新','Refresh'))+(!activeShare()?btn('delete',L('删除本机项目','Delete local project'),'plain'):''):''):online?btn('refresh',L('刷新','Refresh'))+btn('keys',L('保存管理凭证','Save owner key'))+btn('delete',L('删除在线项目','Delete online project'),'plain'):
-      network?btn('publish',preview?L('开启本机演练','Start rehearsal'):L('启用在线协作','Start online review'),'','',!p.authors.length||p.phase==='choose')+upload('keys',L('打开在线项目','Open online project')):'';
+      network?btn('publish',preview?L('开启本机演练','Start rehearsal'):L('启用在线协作（实验性）','Enable online collaboration (Experimental)'),'','',!p.authors.length||p.phase==='choose')+upload('keys',L('打开在线项目','Open online project')):'';
     return `<div class="split"><section><div class="tools access">${access}
       ${p.phase==='review'?upload('response',L('导入回执','Import response')):''}
       ${online&&!hosting&&!preview&&p.phase==='review'?btn('remind',L('提醒未回复者','Remind nonrespondents')):''}</div>
       ${hosting?shareNote():''}
+      ${network&&!preview&&!hosting?note(L('在线采集为实验性功能。请先在受控环境验证服务和邮件配置，需要时可改用离线个人确认页。','Online collection is experimental. Validate the service and mail setup in a controlled environment. Use an offline review page if needed.')):''}
       ${p.phase==='choose'?note(L('请先选定排序草案。','Choose a draft order first.')):''}
       ${shownLink?`<div class="invite"><input aria-label="${L('专属链接','Private link')}" id="link-text" readonly value="${e(shownLink)}"><div class="tools">${btn('copy-link',L('复制链接','Copy link'))}<a href="${e(shownLink)}" rel="noreferrer noopener" target="_blank">${L('打开邀请页','Open invitation')}</a></div></div>`:''}
       ${p.authors.map(a=>{

@@ -1,6 +1,9 @@
 # Changes
 
-## 0.3.0 · local preview
+## 0.3.0 · Offline workflow and interactive tour
+
+- Added a self-contained 12-step walkthrough with a fictional team, a disputed author order, separate approvals and six LaTeX formats.
+- Added an optional Mac workspace with local project storage. **Online collection is experimental**. The free relay can throttle, time out or rotate its address. Private links do not verify identity. Offline review files remain available.
 
 - Split submission management from each co-author’s personal form. Owners can preview an invitation without responding on anyone’s behalf.
 - Replaced reusable academic cards with per-manuscript data collection. Existing downloaded files are untouched.

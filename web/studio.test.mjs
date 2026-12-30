@@ -43,6 +43,7 @@ function desk(t,src=html,api=null,url='file:///ContribCheck.html'){
 
 test('offline project -> single-person HTML -> receipt -> approved TeX, with no other private contacts',async t=>{
   const o=desk(t);
+  assert.doesNotMatch(o.$('#studio').textContent,/实验性|Experimental/);
   await o.go('review');
   const ids=[...o.w.document.querySelectorAll('[data-act=personal]')].map(b=>b.dataset.id);
   assert.equal(ids.length,3);
@@ -274,9 +275,11 @@ test('Mac owner starts once, copies, revokes and reopens without credentials',as
   };
   const o=desk(t,local,api,origin);await done();
   assert.equal(began,0);
+  assert.match(o.$('.corner').textContent,/实验性/);
   Object.defineProperty(o.w.navigator,'clipboard',{value:{writeText:async s=>{clipboard=s}}});
   await o.click('begin');
   assert.equal(began,1);
+  assert.match(o.$('.corner').textContent,/实验性/);
   assert.ok(!o.$('[data-act=keys]')&&!o.$('[data-act=send]'));
   await o.click('copy-share');
   assert.equal(clipboard,'https://test.app.lhr.life/#invite='+p.authors[0].id);
@@ -291,6 +294,8 @@ test('Mac owner starts once, copies, revokes and reopens without credentials',as
 
 test('author link goes straight to one form, while a bare public URL has no project',async t=>{
   const guest=readFileSync('_build/ContribCheck-guest.html','utf8');
+  assert.match(guest,/实验性在线采集/);
+  assert.match(guest,/Experimental online collection/);
   let received;
   const api=async b=>{
     if(b.op==='config')return {guest:true};

@@ -11,6 +11,7 @@ header button{float:right}h1{font-weight:400;line-height:1.2}h2{font-size:1.1em}
 #studio{overflow-wrap:anywhere}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:5%}
 input:not([type=radio]),textarea{display:block;width:100%;border-bottom:1px solid #bbb;margin-bottom:12px}
 small,legend{color:#626262}fieldset{border:none;margin:1em 0;padding:0}
+#experimental-note{color:#944428}
 #toast{color:#933}sup{color:#963}label{margin-right:12px}
 @media(prefers-color-scheme:dark){body{background:#202124;color:#eee}small,legend{color:#ccc}button{color:#9cf}#toast,sup{color:#fab}}
 </style></head>
@@ -34,10 +35,11 @@ async function api(op,body={}){
 function render(){
   document.documentElement.lang=L('zh-CN','en');
   $('header button').textContent=L('English','中文');
-  $('small').textContent=L('合作者 · 请勿转发','Co-author · Private link');
+  $('small').textContent=L('实验性在线采集 · 合作者 · 请勿转发','Experimental online collection · Co-author · Private link');
+  const experimental='<p id="experimental-note">'+L('临时中转可能限速或超时。需要时请改用离线个人确认页。','The temporary relay may throttle or time out. Use an offline review page if needed.')+'</p>';
   const reload=`<button id="reload">${L('刷新','Refresh')}</button>`;
   if(!q){
-    root.innerHTML=loading?L('读取中…','Loading…'):`<h1>${L('无法打开邀请','Invitation unavailable')}</h1>${L('请核对专属链接和采集状态。','Check the private link and collection status.')} ${reload}`;
+    root.innerHTML=loading?L('读取中…','Loading…'):`<h1>${L('无法打开邀请','Invitation unavailable')}</h1>${experimental}${L('请核对专属链接和采集状态。','Check the private link and collection status.')} ${reload}`;
     return;
   }
   const me=q.authors.find(a=>a.id===q.id),prior=q.prior;
@@ -66,7 +68,7 @@ function render(){
     ${decision('credit',L('贡献声明','Contributions'),q.creditVersion)}
     <label>${L('具名修改意见','Signed comments')}<textarea name="note" maxlength="1200">${esc(prior?.note)}</textarea></label>
     <button type="submit">${L('提交回执','Submit response')}</button></form>`;
-  root.innerHTML=`<h1>${esc(q.title)}</h1>${reload} ${saved?L('回执已收录。','Response received.'):''}
+  root.innerHTML=`<h1>${esc(q.title)}</h1>${experimental}${reload} ${saved?L('回执已收录。','Response received.'):''}
     <article><div><h2>${L('署名与贡献','Byline and contributions')}</h2>${list}
     <small>${L('† 共同贡献　* 通讯作者','† Equal contribution · * Correspondence')}</small></div><div>${panel}</div></article>`;
 }
