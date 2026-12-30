@@ -43,7 +43,7 @@ test "unknown role names are not guessed as valid" {
 
 ///|
 test "the roles stay distinct across identifiers and Chinese aliases" {
-  let seen : Map[String, Bool] = {}
+  let seen : Map[String, Bool] = Map([])
   for role in @roles.catalog() {
     assert_false(seen.contains(role.uuid))
     seen[role.uuid] = true
