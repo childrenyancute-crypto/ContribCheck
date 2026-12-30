@@ -1,8 +1,9 @@
-/* PaperDesk's Georgia / Songti pairing, with platform serif fallbacks. */
+/* Separate title and body faces with local serif fallbacks. */
 :root {
   color-scheme: light dark;
   --ink: #202124; --muted: #63666b; --rule: #d0d2d5; --accent: #245794;
   --paper: #fff; --ready: #2e5e42; --warning: #944428;
+  --heading: Baskerville, "Times New Roman", "Songti SC", STSong, "Noto Serif CJK SC", SimSun, serif;
   --font: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", SimSun, "Times New Roman", serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -24,7 +25,8 @@ input:not([type=file],[type=checkbox],[type=radio]):focus,textarea:focus { borde
 textarea { resize:vertical }
 input:is([type=checkbox],[type=radio]) { accent-color:var(--accent); margin:0; width:14px; height:14px; flex:none }
 :where(h1,h2,h3,p,pre) { margin:0 }
-h1 { font-size:clamp(21px,2vw,27px); line-height:1.32; font-weight:400 }
+h1,h2,h3,.mast strong,.name { font-family:var(--heading) }
+h1 { font-size:clamp(24px,2.35vw,32px); line-height:1.32; font-weight:400 }
 h2 { font-size:17px; line-height:1.5 }
 h3 { font-size:16px; line-height:1.5 }
 small,.muted,.notice,.metric,.meta,.decisions { color:var(--muted); font-size:14px; font-weight:400 }
@@ -37,7 +39,7 @@ small,.muted,.notice,.metric,.meta,.decisions { color:var(--muted); font-size:14
 .grow { flex:1; min-width:0 }
 .grow small { display:block }
 .mast { min-height:54px; border-bottom:1px solid var(--rule); gap:5px 26px; padding:8px 0 }
-.mast strong { font-size:18px; letter-spacing:-.025em }
+.mast strong { font-size:20px; letter-spacing:-.015em }
 .mast .files,.mast .language { padding-left:22px; border-left:1px solid var(--rule) }
 .mast .corner { margin-left:auto }
 .title-line { padding:23px 0 12px; gap:5px 16px; align-items:baseline }
@@ -69,7 +71,7 @@ sup { font-size:.72em; line-height:0; padding-left:1px }
 .identity h3 { margin-bottom:4px }
 .identity small { display:inline; font-size:13px; margin-left:10px }
 .identity small:empty { display:none }
-.name { color:var(--accent); font-weight:bold; font-size:17px; padding:0; overflow-wrap:anywhere }
+.name { color:var(--accent); font-weight:bold; font-size:18px; padding:0; overflow-wrap:anywhere }
 .decision { font-size:14px }
 .entry { border-top:1px solid var(--rule); padding:16px 0 }
 .access,.invite,.change { margin-bottom:14px }
@@ -78,8 +80,7 @@ sup { font-size:.72em; line-height:0; padding-left:1px }
 .response .line,.line.entry { gap:5px 12px }
 .latex .formats { margin:10px 0; gap:0 23px }
 .latex pre { white-space:pre-wrap; font-size:15px; line-height:1.6; padding:12px 0; tab-size:4 }
-#my-card,.narrow { max-width:760px; margin:24px auto }
-.narrow { max-width:480px }
+.narrow { max-width:480px; margin:24px auto }
 .field { display:block; font-size:14px; color:var(--muted); margin:12px 0; min-width:0 }
 .pair,.roles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px }
 .pair .field { margin:10px 0 4px }
@@ -131,7 +132,42 @@ dialog .end { border-top:1px solid var(--rule); position:sticky; bottom:0; backg
   .tools { gap:5px 13px }
 }
 .field textarea { min-height:0; height:auto; line-height:1.45 }
-#popup .field textarea { min-height:0; height:3.3em }
+#popup .field textarea { min-height:0; height:3.45em }
 #popup input:focus-visible,#popup textarea:focus-visible { outline:0; border-bottom-color:var(--accent) }
 #popup input[type=checkbox]:focus-visible { outline:1px dotted var(--accent) }
 #contrib-app code,#contrib-app pre,#contrib-app textarea,#contrib-app button { font-family:var(--font) }
+
+.brand,.contacts,.preview-controls label { display:flex; align-items:baseline; gap:6px 13px; flex-wrap:wrap }
+.brand small { font-size:13px }
+.contacts { font-size:13px; margin:5px 0 1px; gap:2px 15px; color:var(--muted) }
+.contacts span { min-width:0 }
+#studio[data-view=author] .title-line,#studio[data-view=preview] .title-line { padding-bottom:19px; border-bottom:1px solid var(--rule) }
+.personal { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) }
+.personal .paper { border:0; padding:0 clamp(21px,2.6vw,42px) 0 0 }
+.personal>section { border-left:1px solid var(--rule); padding:0 0 0 clamp(21px,2.6vw,42px) }
+.personal .intake { margin:0 }
+.personal .consent { display:flex; flex-wrap:wrap; gap:12px 26px; padding:16px 0 5px; margin-top:18px; border-top:1px solid var(--rule) }
+.consent fieldset { margin:0; flex:1 0 235px }
+.consent .tools { gap:6px 13px }
+.consent .tick { font-size:14px }
+.preview-controls select { font-size:14px; color:var(--accent); max-width:195px; cursor:pointer }
+.preview-controls label { font-size:14px; color:var(--muted); gap:6px }
+.intake:disabled :is(input,textarea) { opacity:1; -webkit-text-fill-color:currentColor }
+.intake:disabled .tick { cursor:default }
+.field:has(> :required)>span::after {
+  content:"*"; color:var(--warning); font-size:14px; line-height:1;
+  display:inline-block; vertical-align:super; margin-left:4px
+}
+.field textarea::placeholder { color:var(--muted); opacity:.72; font-size:14px }
+@media(max-width:960px) {
+  .personal .paper { margin:0 0 22px; padding:0 }
+  .personal>section { border:0; border-top:1px solid var(--rule); padding:17px 0 0 }
+}
+@media(max-width:600px) {
+  .brand { gap:7px }
+  .brand strong { font-size:18px }
+  .brand small { font-size:12px }
+  .mast .corner small { font-size:12px }
+  .preview-controls { order:4; flex-basis:100%; justify-content:space-between }
+  .contacts { font-size:12px }
+}

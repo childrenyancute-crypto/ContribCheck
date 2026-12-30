@@ -57,13 +57,19 @@ test('offline project -> single-person HTML -> receipt -> approved TeX, with no 
     assert.ok(!q.authors.some(a=>a.contact||a.orcid));
     if(idx===0){
       assert.ok(!JSON.stringify(q).includes('rui@example.org'));
-      await x.click('card-from');
-      const card=JSON.parse(await x.last());
-      assert.deepEqual(Object.keys(card).sort(),['profile','schema','type']);
-      assert.equal(card.profile.family,'Lin');assert.equal(card.profile.roles,undefined);
-      x.$('[name=family]').value='Test';
-      await x.upload('fill',JSON.stringify(card));assert.equal(x.$('[name=family]').value,'Lin');
+      assert.equal(x.$('[name=family]').value,'Lin');
+      assert.equal(x.$('[name=email]'),null);
+      assert.equal(x.$('nav'),null);
+      assert.equal(x.$('#view-as'),null);
+      assert.equal(x.$('[data-act=exit-preview]'),null);
+      assert.equal(x.$('#contrib-app'),null);
+      assert.equal(x.$('#studio').dataset.view,'author');
+      assert.equal(x.$('[name=affiliations]').required,true);
+      assert.equal(x.$('[name=family]').required,true);
+      assert.match(x.$('.paper').textContent,/alex.wu@example.org/);
+      assert.doesNotMatch(x.$('#studio').textContent,/名片|必填|rui@example.org/);
     }
+    if(idx===2)assert.equal(x.$('[name=email]').required,true);
     x.$('[name=order][value=yes]').checked=true;x.$('[name=credit][value=yes]').checked=true;
     await x.submit('#reply-form');
     const reply=await x.last();
@@ -122,30 +128,28 @@ test('local online rehearsal: new project, invite, mailbox, feedback, refresh, r
   await o.click('delete');assert.equal(o.$('[data-act=delete]'),null);
 });
 
-test('switching languages preserves cards, reviews, order choices and manuscript text',async t=>{
+test('switching languages preserves project-specific details, reviews and order choices',async t=>{
   const o=desk(t);
   await o.click('language');
   assert.equal(o.w.document.documentElement.lang,'en');
   assert.match(o.$('#studio').textContent,/Author contributions/);
-  for (const page of ['authors','order','review','export','card']){
+  for (const page of ['authors','order','review','export']){
     await o.go(page);
     assert.doesNotMatch(o.$('#studio').textContent.replace('中文',''),/\p{Script=Han}/u);
   }
-  o.$('#my-card [name=family]').value='赵';
-  o.$('#my-card [name=affiliations]').value='First lab\n第二单位';
-  await o.click('language');
-  assert.equal(o.$('#my-card [name=family]').value,'赵');
-  assert.equal(o.$('#my-card [name=affiliations]').value,'First lab\n第二单位');
-  await o.go('review');await o.click('language');
+  await o.go('review');
   await o.click('personal');
   const guest=desk(t,await o.last());
   assert.equal(guest.w.document.documentElement.lang,'en');
   guest.$('[name=family]').value='Lin-Smith';
+  guest.$('[name=affiliations]').value='First lab\n第二单位';
   guest.$('[name=order][value=no]').checked=true;
   guest.$('[name=credit][value=yes]').checked=true;
   guest.$('[name=note]').value='调整第一作者';
   await guest.click('language');
   assert.equal(guest.$('[name=family]').value,'Lin-Smith');
+  assert.equal(guest.$('[name=affiliations]').value,'First lab\n第二单位');
+  assert.equal(guest.$('[name=note]').required,true);
   assert.equal(guest.$('[name=note]').value,'调整第一作者');
   assert.equal(guest.$('[name=credit]:checked').value,'yes');
   assert.equal(guest.$('[name=order]:checked').value,'no');
@@ -205,4 +209,53 @@ test('checker localizes the example, retains the baseline, and compares revised 
   assert.equal(o.$('#download-statement').disabled,true);
   o.$('.issue').click();
   assert.match(source.value.slice(source.selectionStart,source.selectionEnd),/Conceptualization/);
+});
+
+test('only owners can preview the personal form, with no proxy submission or persistent card',async t=>{
+  const o=desk(t);
+  assert.equal(o.$('#studio').dataset.view,'owner');
+  assert.match(o.$('.roster:not(.heading)').textContent,/mei@example.org/);
+  assert.equal(o.$('[data-id=card]'),null);
+  await o.click('inspect');
+  assert.equal(o.$('#studio').dataset.view,'preview');
+  assert.equal(o.$('#reply-form [type=submit]'),null);
+  assert.equal(o.$('fieldset.intake').disabled,true);
+  assert.equal(o.$('[name=contact]').value,'mei@example.org');
+  const picker=o.$('#view-as');
+  picker.selectedIndex=2;
+  picker.dispatchEvent(new o.w.Event('change',{bubbles:true}));
+  assert.equal(o.$('[name=contact]').value,'alex@example.org');
+  assert.equal(o.$('[name=email]').value,'alex.wu@example.org');
+  assert.equal(o.$('[name=email]').required,true);
+  await o.click('language');
+  assert.equal(o.$('[name=contact]').value,'alex@example.org');
+  await o.click('exit-preview');
+  assert.equal(o.$('#studio').dataset.view,'owner');
+  assert.match(o.$('.metric').textContent,/0 \/ 3/);
+  assert.doesNotMatch(o.$('#studio').textContent,/Academic card|\(required\)/);
+});
+
+test('profile changes are reviewed in the project and never exposed to a peer',async t=>{
+  const o=desk(t);
+  await o.go('review');await o.click('personal');
+  const g=desk(t,await o.last());
+  g.$('[name=contact]').value='new-mei@fiction.example';
+  g.$('[name=orcid]').value='0000-0002-1825-0097';
+  g.$('[name=order][value=no]').click();
+  assert.ok(g.$('[name=note]').required);
+  g.$('[name=order][value=pending]').click();
+  assert.ok(!g.$('[name=note]').required);
+  await g.submit('#reply-form');
+  await o.upload('response',await g.last());
+  assert.match(o.$('.change').textContent,/new-mei@fiction.example/);
+  await o.click('accept');
+  await o.go('authors');
+  assert.match(o.$('.identity').textContent,/0000-0002-1825-0097/);
+  assert.match(o.$('.identity').textContent,/new-mei@fiction.example/);
+  assert.doesNotMatch(o.$('.paper').textContent,/new-mei|0000-0002/);
+  await o.go('review');
+  const peer=o.w.document.querySelectorAll('[data-act=personal]')[1].dataset.id;
+  await o.click('personal',peer);
+  const html=await o.last();
+  assert.doesNotMatch(html,/new-mei|0000-0002-1825-0097/);
 });

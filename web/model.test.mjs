@@ -47,7 +47,7 @@ function project() {
   ]);
 }
 
-test('personal academic card normalizes contact data and validates ORCID', () => {
+test('per-project author details normalize contact data and validate ORCID', () => {
   const card = model.profile({
     given: ' Mei ',
     family: 'Lin',

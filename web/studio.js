@@ -7,7 +7,8 @@
   const network=!!$('online-mode')&&/^https?:$/.test(location.protocol);
   const ticket=new URLSearchParams(location.hash.slice(1)).get('invite');
   const embedded=$('invitation').content;
-  const pristine=embedded||ticket?'':'<!doctype html>\n'+document.documentElement.outerHTML;
+  const participant=!!(embedded||ticket);
+  const pristine=participant?'':'<!doctype html>\n'+document.documentElement.outerHTML;
   const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
   const e=escape;
   let lang=document.documentElement.lang==='en'?'en':'zh',mailbox='';
@@ -17,7 +18,7 @@
   const nowName=a=>e(m.name(a));
   const btn=(act,text,kind='',id='',disabled=false,aria='')=>`<button type="button" class="${kind}" ${aria?'aria-label="'+e(aria)+'" title="'+e(aria)+'"':''} data-act="${e(act)}" data-id="${e(id)}" ${disabled?'disabled':''}>${e(text)}</button>`;
   const upload=(kind,label)=>`<label class="upload">${e(label)}<input aria-label="${e(label)}" type="file" accept=".json" data-read="${kind}"></label>`;
-  const field=(key,label,value='',type='text',attrs='')=>`<label class="field">${e(label)}<input name="${key}" type="${type}" value="${e(value)}" maxlength="${type==='email'?254:180}" ${attrs}></label>`;
+  const field=(key,label,value='',type='text',attrs='')=>`<label class="field"><span>${e(label)}</span><input name="${key}" type="${type}" value="${e(value)}" maxlength="${type==='email'?254:180}" ${attrs}></label>`;
   const box=(key,label,tick,value='on')=>`<label class="tick"><input type="checkbox" name="${key}" value="${e(value)}" ${tick?'checked':''}>${e(label)}</label>`;
   const note=(str,warn=false)=>`<p class="notice ${warn?'warn':''}">${e(str)}</p>`;
   const stateMark=x=>x==='yes'?`<span class="yes">${L('同意','Agreed')}</span>`:x==='no'?`<span class="warn">${L('有异议','Objected')}</span>`:`<span class="muted">${L('待确认','Pending')}</span>`;
@@ -27,7 +28,7 @@
     window.setCheckerLanguage?.(lang);
   }
   function switchLanguage(){
-    const form=$('my-card')||$('reply-form')||$('verify');
+    const form=$('reply-form')||$('verify');
     const fields=form?[...form.elements].filter(x=>x.name&&x.type!=='file').map(x=>[x.name,x.value,x.checked]):[];
     const expanded=[...document.querySelectorAll('#studio details')].map(d=>d.open);
     lang=L('en','zh');
@@ -41,17 +42,17 @@
         if(el){el.value=value;if(el.type==='radio'||el.type==='checkbox')el.checked=checked;}
       }
     }
+    updateCommentRequirement();
     document.querySelectorAll('#studio details').forEach((d,i)=>{if(i<expanded.length)d.open=expanded[i]});
   }
-  let p=m.sample(),page='authors',fmt='revtex',draft=true,request=null,session='',voted=false,ballot=[],online=null,preview=false;
-  let card=m.blank(),message='',busy=false,shownLink='',dirty=false;
+  let p=participant?null:m.sample(),page='authors',fmt='revtex',draft=true,request=null,session='',voted=false,ballot=[],online=null,preview=false;
+  let inspecting=false,message='',busy=false,shownLink='',dirty=false;
   const getAuth=id=>m.member(p,id);
   const state=()=>m.status(p);
   const orderNames=ids=>ids.map(id=>{
     const a=getAuth(id),sameName=p.authors.filter(x=>m.name(x)===m.name(a));
     return nowName(a)+(sameName.length>1?' ('+e(a.affiliations[0]||L('未填单位','No affiliation'))+' · '+e(id.slice(0,8))+')':'');
   }).join(' → ');
-  const asCard=a=>({type:'cc.card',schema:1,profile:m.profile(a)});
   function save(name,content,mime='application/json'){
     const data=typeof content==='string'?content:JSON.stringify(content,null,2);
     const url=URL.createObjectURL(new Blob([data],{type:mime}));
@@ -91,8 +92,6 @@
   function modal(title,content,action,label,extra=''){
     const d=$('popup');
     d.innerHTML=`<form id="dialog-form"><div class="line"><h2>${e(title)}</h2></div>${content}<p id="form-error" class="notice warn" role="alert" hidden></p><div class="tools end">${extra}${btn('cancel',L('取消','Cancel'))}<button type="submit" class="primary">${e(label)}</button></div></form>`;
-    const imports=d.querySelector('#dialog-form > .tools:not(.end)');
-    if(imports)d.querySelector('.line').append(imports);
     $('dialog-form').onsubmit=async event=>{
       event.preventDefault();const submit=event.submitter;
       if(submit)submit.disabled=true;
@@ -101,43 +100,43 @@
     };
     d.showModal();d.scrollTop=0;
   }
-  function profileUI(a,lock=false){
+  // Only fields for this manuscript are collected. The owner can start with a name.
+  function profileUI(a,{personal=false,verified=false,corresponding=false}={}){
+    const publicEmail=field('email',L('公开通讯邮箱','Public correspondence email'),a.email,'email',personal&&corresponding?'required':'');
     return `<div class="pair">
-      ${field('family',L('姓（必填）','Family name (required)'),a.family,'text','required')}
+      ${field('family',L('姓','Family name'),a.family,'text','required')}
       ${field('given',L('名','Given name'),a.given)}
-      ${field('sortKey',L('排序用姓氏拼写','Surname for sorting'),a.sortKey)}
+      ${field('contact',L('联络邮箱','Contact email'),a.contact,'email',verified?'readonly':'')}
       ${field('orcid','ORCID',a.orcid)}
-      ${field('contact',L('邀请邮箱（不公开）','Invitation email (private)'),a.contact,'email',lock?'readonly':'')}
-      ${field('email',L('通讯作者公开邮箱','Published correspondence email'),a.email,'email')}
-    </div><label class="field">${L('单位（每行一个）','Affiliations (one per line)')}<textarea rows="2" name="affiliations" maxlength="4332">${e(a.affiliations.join('\n'))}</textarea></label>`;
+      ${field('sortKey',L('姓氏排序拼写','Surname for sorting'),a.sortKey)}
+      ${personal&&!corresponding?'':publicEmail}
+    </div>
+    <label class="field"><span>${L('单位','Affiliations')}</span>
+      <textarea rows="2" name="affiliations" maxlength="4332" ${personal?'required':''} placeholder="${L('每行一个单位','One affiliation per line')}">${e(a.affiliations.join('\n'))}</textarea>
+    </label>`;
   }
-  const readCard=data=>m.profile({...Object.fromEntries(data),affiliations:String(data.get('affiliations')).split(/\r?\n/)});
-  function fillCard(form,data){
-    const clean=m.profile(data);
-    for(const [k,v] of Object.entries(clean)){
-      const el=form.elements.namedItem(k);
-      if(el&&!el.readOnly)el.value=Array.isArray(v)?v.join('\n'):v;
-    }
-  }
+  const readProfile=(data,prior={})=>m.profile({
+    email:prior.email||'',...Object.fromEntries(data),
+    affiliations:String(data.get('affiliations')).split(/\r?\n/)
+  });
   function edit(a){
     modal(a.family?L('编辑作者','Edit author'):L('添加作者','Add author'),
-      `<div class="tools">${upload('fill',L('导入名片','Import card'))}${card.family?btn('use-card',L('使用我的名片','Use my card')):''}</div>
-      ${profileUI(a)}<div class="tools">${box('equal',L('共同贡献','Equal contributor'),a.equal)}${box('corresponding',L('通讯作者','Corresponding author'),a.corresponding)}</div>
+      `${profileUI(a)}<div class="tools">${box('equal',L('共同贡献','Equal contributor'),a.equal)}${box('corresponding',L('通讯作者','Corresponding author'),a.corresponding)}</div>
       <h3>${L('贡献角色','Contributor roles')}</h3><div class="roles">${m.catalog.map(x=>box('roles',L(x.zh,x.label),a.roles.includes(x.label),x.label)).join('')}</div>`,
       async fd=>{
-        const author={...readCard(fd),id:a.id,roles:fd.getAll('roles'),equal:fd.has('equal'),corresponding:fd.has('corresponding')};
+        const author={...readProfile(fd),id:a.id,roles:fd.getAll('roles'),equal:fd.has('equal'),corresponding:fd.has('corresponding')};
         if(a.family&&author.contact!==a.contact&&!confirm(L('修改邀请邮箱将撤销此人的访问和回执。继续吗？','Changing the email revokes this author’s access and response. Continue?')))throw Error(L('未修改','No changes saved'));
         await change({op:'edit',author});
       },L('保存','Save'),a.family?btn('remove',L('移除作者','Remove author'),'remove',a.id):'');
   }
-  function summary(q){
+  function summary(q,publicView=false){
     if(!q.authors.length)return '';
     const units=[...new Set(q.authors.flatMap(a=>a.affiliations))];
     const contacts=q.authors.filter(a=>a.corresponding);
     const equal=q.authors.some(a=>a.equal);
     const marks=a=>[...a.affiliations.map(v=>units.indexOf(v)+1),...(a.equal?['†']:[]),...(a.corresponding?['*']:[])].join(',');
     return `<aside class="paper">
-      <div class="line"><h2>${L('署名预览','Byline')}</h2><small>v${e(q.orderVersion)}</small></div>
+      <div class="line"><h2>${publicView?L('论文署名','Byline'):L('署名预览','Byline')}</h2><small>v${e(q.orderVersion)}</small></div>
       <div class="byline">${q.authors.map(a=>`<span>${nowName(a)}<sup>${marks(a)}</sup></span>`).join(', ')}</div>
       ${units.map((unit,i)=>`<p class="unit"><sup>${i+1}</sup> ${e(unit)}</p>`).join('')}
       ${equal?`<p class="footnote">† ${L('共同贡献','Equal contribution')}</p>`:''}
@@ -148,20 +147,30 @@
   function moveTools(list,i,role='move'){
     return `<div class="move">${i?btn(role+'-up','↑','',String(i),false,L('上移','Move up')+' '+m.name(list[i])):''}${i+1<list.length?btn(role+'-down','↓','',String(i),false,L('下移','Move down')+' '+m.name(list[i])):''}</div>`;
   }
+  function ownerContacts(a){
+    const details=[
+      a.contact&&e(a.contact),
+      a.orcid&&'ORCID '+e(a.orcid),
+      a.sortKey&&L('排序','Sort')+' · '+e(a.sortKey)
+    ].filter(Boolean);
+    return details.length?`<div class="contacts">${details.map(value=>`<span>${value}</span>`).join('')}</div>`:'';
+  }
   function people(){
     const s=state(),locked=p.phase!=='review';
     return `<div class="split"><section>
-      <div class="line"><h2>${L('作者','Authors')} <small>${p.authors.length}</small></h2>
-      ${locked?'':btn('add',L('添加作者','Add author'))}</div>
+      <div class="line"><h2>${L('作者资料','Author details')} <small>${p.authors.length}</small></h2>
+      <div class="tools">${!locked&&p.authors.length?btn('inspect',L('预览合作者页','Preview author view')):''}
+      ${locked?'':btn('add',L('添加作者','Add author'))}</div></div>
       ${locked?note(L('排序征集中，名单暂时锁定。','Author list locked during proposals.')):''}
-      ${p.authors.length?`<div class="roster heading"><span>${L('顺序','Order')}</span><span>${L('姓名与单位','Name and affiliation')}</span><span>${L('署名','Byline')}</span><span>${L('贡献','Roles')}</span></div>`:''}
+      ${p.authors.length?`<div class="roster heading"><span>${L('顺序','Order')}</span><span>${L('姓名、单位与联络信息','Name, affiliation and contact')}</span><span>${L('署名','Byline')}</span><span>${L('贡献','Roles')}</span></div>`:''}
       ${p.authors.map((a,i)=>{
         const r=s.states.find(x=>x.id===a.id),res=p.responses.find(x=>x.id===a.id);
         return `<div class="roster">
         <div class="rank">${i+1}${locked?'':moveTools(p.authors,i)}</div>
         <div class="identity"><h3>${locked?nowName(a):btn('edit',m.name(a),'name',a.id,false,L('编辑','Edit')+' '+m.name(a))}<small>${[a.equal?L('共同贡献','Equal contributor'):'',a.corresponding?L('通讯作者','Corresponding author'):''].filter(Boolean).join(' · ')}</small></h3>
         ${a.affiliations.map(v=>`<div>${e(v)}</div>`).join('')||L('待补单位','No affiliation')}
-        ${res?.change?`<p class="warn">${L('资料待审核','Changes pending')}</p>`:''}</div>
+        ${ownerContacts(a)}
+        ${res?.change?btn('goto',L('审核资料变更','Review changes'),'warn','review'):''}</div>
         <div class="decision">${stateMark(r.order)}</div><div class="decision">${stateMark(r.credit)}</div></div>`
       }).join('')}
     </section>${summary(p)}</div>`;
@@ -195,7 +204,7 @@
         const r=p.responses.find(x=>x.id===a.id),st=s.states.find(x=>x.id===a.id);
         return `<div class="response entry"><div class="line"><h3>${nowName(a)}</h3>
           <div class="decisions">${L('署名','Byline')} ${stateMark(st.order)}　${L('贡献','Roles')} ${stateMark(st.credit)}</div></div>
-          <small>${e(a.contact||L('未填邀请邮箱','No invitation email'))}</small>
+          ${ownerContacts(a)}${a.contact?'':`<small>${L('未填联络邮箱','No contact email')}</small>`}
           ${r?`<p class="meta">${r.via==='online'?L('在线','Online'):L('离线 · 待核实来源','Offline · Verify source')} · ${L('署名','Byline')} v${r.orderVersion} / ${L('贡献','Roles')} v${r.creditVersion} · ${e(r.at.slice(0,10))}</p>${r.note?note(r.note,true):''}`:''}
           ${r?.change?`<div class="change"><h3>${L('资料变更','Proposed changes')}</h3>${Object.entries(r.change).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(a[k])).map(([k,v])=>`<p>${e(names[k])} · ${e(String(a[k])||'—')} → <b>${e(String(v)||'—')}</b></p>`).join('')}
           <div class="tools">${btn('accept',L('采纳并重新确认','Accept and reopen review'),'',a.id,p.phase!=='review')}${btn('reject',L('保留原资料','Keep original'),'',a.id,p.phase!=='review')}</div></div>`:''}
@@ -223,13 +232,12 @@
         ${k==='authors'?`<small>${placement[fmt]}${t.main.includes('xeCJK')?' XeLaTeX':''}</small>`:''}
         <pre tabindex="0" id="tex-${k}">${e(prefix+t[k])}</pre></div>`).join('')}</section>`;
   }
-  function cardView(){
-    return `<form id="my-card"><div class="line"><h2>${L('个人资料','Personal details')}</h2>${upload('my-card',L('导入名片','Import card'))}</div>
-      ${profileUI(card)}<div class="tools end">${btn('reset-card',L('清空','Clear'),'plain')}<button type="submit">${L('保存名片','Save card')}</button></div></form>`;
-  }
   function shell(main,headline,projectTools='',meta=''){
     const mode=network?(preview?L('本机演练 · 不发信','Rehearsal · No email'):online||ticket?L('在线协作','Online'):L('本地草稿','Local draft')):L('离线','Offline');
-    app.innerHTML=`<header class="mast"><strong>ContribCheck</strong>${projectTools}
+    const isGuest=participant||inspecting;
+    app.dataset.view=inspecting?'preview':isGuest?'author':'owner';
+    const role=isGuest?L('合作者','Co-author'):L('投稿负责人','Submitting author');
+    app.innerHTML=`<header class="mast"><div class="brand"><strong>ContribCheck</strong><small>${role}</small></div>${projectTools}
       <div class="tools corner"><small>${mode}</small>${btn('language',L('English','中文'),'language')}</div></header>
       <div class="title-line"><h1>${headline}</h1>${meta}</div>${main}`;
   }
@@ -239,23 +247,20 @@
     const actions=`<div class="tools files">${btn('new',L('新建','New'))}${upload('project',L('打开','Open'))}${btn('save',L('保存','Save'),'','',!!online&&p.phase==='collect') }${!draft?btn('sample',L('示例','Example')):''}</div>`;
     const info=[draft?L('示例','Example'):'',online?L('已连接','Connected'):'',dirty?L('未保存','Unsaved'):''].filter(Boolean);
     const meta=`<div class="metric">${info.length?e(info.join(' · '))+'　':''}${L('已确认','Approved')} <b>${s.complete} / ${n}</b></div>`;
-    const tabs=[['authors',L('作者名单','Authors')],['order',L('排序提案','Order')],['review',L('收集确认','Approvals')],['export',L('LaTeX 导出','LaTeX')],['card',L('学术名片','Academic card')],['checker',L('贡献表校验','CRediT checker')]];
+    const tabs=[['authors',L('作者名单','Authors')],['order',L('排序提案','Order')],['review',L('收集确认','Approvals')],['export',L('LaTeX 导出','LaTeX')],['checker',L('贡献表校验','CRediT checker')]];
     const headline=p.phase==='review'?btn('title',p.title,'title','',false,L('修改标题','Edit title')+' · '+p.title):e(p.title);
     shell(`<nav aria-label="${L('工作区','Workspace')}">${tabs.map(([k,v])=>btn('goto',v,k===page?'active':'',k)).join('')}</nav>
-      ${page==='checker'?'':({authors:people,order,review,export:exportView,card:cardView})[page]()}`,headline,actions,meta);
+      ${page==='checker'?'':({authors:people,order,review,export:exportView})[page]()}`,headline,actions,meta);
     $('contrib-app').hidden=page!=='checker';
-    if(page==='card')$('my-card').onsubmit=ev=>{
-      ev.preventDefault();try{card=readCard(new FormData(ev.target));save('academic.card.json',asCard(card));tell(L('名片已保存，请私下保管。','Card saved. Keep it private.'))}catch(err){showError(err)}
-    };
   }
   function decision(key,title,value) {
     return `<fieldset><legend>${e(title)}</legend><div class="tools">${[['pending',L('待定','Pending')],['yes',L('同意','Agree')],['no',L('提出修改','Request changes')]].map(([v,label])=>`<label class="tick"><input type="radio" name="${key}" value="${v}" ${(value||'pending')===v?'checked':''}>${label}</label>`).join('')}</div></fieldset>`;
   }
   function drawRequest(){
     const q=request;
-    const content=summary(q);
-    $('contrib-app').hidden=true;
-    const reload=session?btn('reload',L('刷新','Refresh')):'';
+    const content=summary(q,true);
+    if($('contrib-app'))$('contrib-app').hidden=true;
+    const reload=session&&!inspecting?btn('reload',L('刷新','Refresh')):'';
     if(q.phase==='collect'){
       const list=ballot.map(id=>m.member(q,id));
       shell(`<div class="split"><section><div class="line"><h2>${L('我的排序提案','My proposed order')} · ${q.round}</h2>${reload}</div>
@@ -266,19 +271,34 @@
       </section>${content}</div>`,e(q.title));return;
     }
     if(q.phase==='choose'){shell(note(L('征集已结束，等待选定草案。','Proposals closed. Awaiting a draft.'))+reload,e(q.title));return}
-    shell(`<div class="split"><section><div class="line"><h2>${nowName(m.member(q,q.id))}</h2>${reload}</div>
+    const me=m.member(q,q.id);
+    const previewControls=inspecting?`<div class="tools preview-controls">
+      <label>${L('预览','Preview')} <select id="view-as">${q.authors.map((a,i)=>`<option value="${e(a.id)}" ${a.id===q.id?'selected':''}>${i+1}. ${nowName(a)}</option>`).join('')}</select></label>
+      ${btn('exit-preview',L('返回负责人页','Back to submission'))}</div>`:'';
+    const heading=`<div class="line"><h2>${L('我的信息','My details')}</h2><small>${nowName(me)}</small>${reload}</div>`;
+    shell(`<div class="split personal">${content}<section>${heading}
       ${message?note(L('回执已收录。','Response recorded.')):''}${q.pending?note(L('资料变更待审核，更新后请重新确认。','Changes pending. Review the updated draft when available.'),true):`
-      <form id="reply-form"><div class="tools">${upload('fill',L('导入名片','Import card'))}${btn('card-from',L('另存名片','Save as card'))}</div>
-      ${profileUI(q.profile,!!session)}
-      ${decision('order',L('署名与排序','Byline and order')+' · v'+q.orderVersion,q.prior?.order)}
-      ${decision('credit',L('贡献声明','Contributions')+' · v'+q.creditVersion,q.prior?.credit)}
-      <label class="field">${L('具名修改意见','Signed comments')}<textarea name="note" rows="2" maxlength="1200">${e(q.prior?.note||'')}</textarea></label>
-      <button type="submit">${session?L('提交回执','Submit response'):L('下载回执','Download response')}</button>
-      </form>`}</section>${content}</div>`,e(q.title));
-    if($('reply-form'))$('reply-form').onsubmit=async ev=>{
+      <form id="reply-form" autocomplete="off"><fieldset class="intake" ${inspecting?'disabled':''}>
+        ${profileUI(q.profile,{personal:true,verified:!!session||!!online,corresponding:me.corresponding})}
+        <div class="consent">
+          ${decision('order',L('署名与排序','Byline and order')+' · v'+q.orderVersion,q.prior?.order)}
+          ${decision('credit',L('贡献声明','Contributions')+' · v'+q.creditVersion,q.prior?.credit)}
+        </div>
+        <label class="field"><span>${L('具名修改意见','Signed comments')}</span><textarea name="note" rows="2" maxlength="1200">${e(q.prior?.note||'')}</textarea></label>
+        ${inspecting?'':`<button type="submit">${session?L('提交回执','Submit response'):L('下载回执','Download response')}</button>`}
+      </fieldset></form>`}</section></div>`,e(q.title),previewControls);
+    if(inspecting){
+      $('view-as').onchange=ev=>inspectAuthor(ev.target.value);
+      return;
+    }
+    if(!$('reply-form'))return;
+    const form=$('reply-form');
+    form.onchange=updateCommentRequirement;
+    updateCommentRequirement();
+    form.onsubmit=async ev=>{
       ev.preventDefault();const f=ev.currentTarget,button=f.querySelector('[type="submit"]');button.disabled=true;
       try{
-        const fd=new FormData(f),profile=readCard(fd),a=m.member(q,q.id);
+        const fd=new FormData(f),profile=readProfile(fd,q.profile),a=m.member(q,q.id);
         m.need(profile.affiliations.length,L('请填写单位。','Enter an affiliation.'));
         m.need(!a.corresponding||profile.email,L('请填写公开邮箱。','Enter a public email address.'));
         const r={type:'cc.receipt',project:q.project,id:q.id,previous:q.previous,rid:m.uid(),orderVersion:q.orderVersion,creditVersion:q.creditVersion,order:fd.get('order'),credit:fd.get('credit'),note:fd.get('note').replace(/[\r\n]+/g,' ').trim(),profile};
@@ -287,6 +307,16 @@
         else {save('author-'+q.id.slice(0,8)+'.receipt.json',r);tell(L('回执含个人资料，请私下传回。','Return the response privately. It contains your contact details.'))}
       }catch(err){showError(err)}finally{button.disabled=false}
     };
+  }
+  function updateCommentRequirement(){
+    const form=$('reply-form');
+    if(form)form.elements.note.required=!!form.querySelector('input[value="no"]:checked');
+  }
+  function inspectAuthor(id){
+    if(participant||p.phase!=='review')return;
+    request=m.invite(p,id);
+    inspecting=true;
+    drawRequest();
   }
   async function reloadRequest(){
     const result=await api({op:'view',session});
@@ -327,8 +357,11 @@
   async function doAction(act,id,button){
     if(act==='language')return switchLanguage();
     if(act==='cancel')return $('popup').close();
-    if(act==='use-card')return fillCard(button.closest('form'),card);
-    if(act==='card-from')return save('academic.card.json',asCard(readCard(new FormData(button.closest('form')))));
+    if(inspecting){
+      if(act==='exit-preview'&&!participant){request=null;inspecting=false;draw()}
+      return;
+    }
+    if(!participant&&act==='inspect')return inspectAuthor(p.authors[0].id);
     if(act==='challenge'){
       const r=await api({op:'challenge',token:ticket});
       mailbox=r.example?.match(/\d{6}/)?.[0]||'sent';
@@ -343,6 +376,7 @@
       voted=true;
       return drawRequest();
     }
+    if(participant&&!['rank-up','rank-down'].includes(act))return;
     if(/^(rank|move)-(up|down)$/.test(act)){
       const rank=act.startsWith('rank');
       const ids=rank?ballot.slice():p.authors.map(a=>a.id);
@@ -352,15 +386,8 @@
       if(rank){ballot=ids;return drawRequest()}
       return change({op:'reorder',ids});
     }
-    if(act==='goto'){
-      if(page==='card'&&$('my-card')){
-        const data=new FormData($('my-card'));
-        card={...card,...Object.fromEntries(data),affiliations:data.get('affiliations').split(/\r?\n/)};
-      }
-      page=id;draw();return;
-    }
-    if(act==='reset-card'){card=m.blank();return draw()}
-    if(act==='save'){save('paper.cc.json',p);dirty=false;if(page!=='card')draw();tell(online?L('已保存本地副本。在线管理另需管理凭证。','Copy saved. Keep the owner key separately.'):L('已保存本地文件，含团队资料，请妥善保管','Project saved. Keep the file private.'));return}
+    if(act==='goto'){page=id;draw();return}
+    if(act==='save'){save('paper.cc.json',p);dirty=false;draw();tell(online?L('已保存本地副本。在线管理另需管理凭证。','Copy saved. Keep the owner key separately.'):L('已保存本地文件，含团队资料，请妥善保管','Project saved. Keep the file private.'));return}
     if(act==='sample'){if(mayLeave())start(m.sample(),true);return}
     if(act==='new'||act==='title'){
       if(act==='new'&&!mayLeave())return;
@@ -385,7 +412,7 @@
     if(act==='copy')return copy('tex-'+id);
     if(act==='tex'){m.need(!m.issues(p).length,L('尚未完成确认','Review is incomplete'));return save(id+'.tex',$('tex-'+id).textContent,'text/plain;charset=utf-8')}
     if(act==='publish'){
-      modal(preview?L('开始本机协作演练','Start local rehearsal'):L('开启在线协作','Start online review'),note(preview?L('请用虚构资料。验证码在页面显示，不发邮件。停止服务后演练数据清空。','Use fictional data. Codes appear on screen and nothing is emailed. Stopping the service clears all rehearsal data.'):L('会向当前服务器提交此项目的名单、个人联系资料、分工和回执，不会发送论文正文或单独保存的名片。','The server will receive author details, contact information, roles and responses.'),true)+
+      modal(preview?L('开始本机协作演练','Start local rehearsal'):L('开启在线协作','Start online review'),note(preview?L('请用虚构资料。验证码在页面显示，不发邮件。停止服务后演练数据清空。','Use fictional data. Codes appear on screen and nothing is emailed. Stopping the service clears all rehearsal data.'):L('会向当前服务器提交此项目的名单、个人联系资料、分工和回执，不含论文正文。','The server will receive author details, contact information, roles and responses.'),true)+
         note(L('请私下保管自动下载的管理凭证，丢失无法找回。','Keep the downloaded owner key private. It cannot be recovered.'))+
         (preview?'':field('admin',L('服务管理口令','Administrator password'),'','password','required autocomplete="off"')),
         async fd=>{sync(await api({op:'create',admin:fd.get('admin'),project:p}));page='review';credentials();draw();tell(L('已开启，管理凭证请单独保存','Review started. Keep the owner key private.'))},preview?L('开始演练','Start rehearsal'):L('上传并开启','Upload and start'));return;
@@ -423,17 +450,13 @@
     try{await doAction(b.dataset.act,b.dataset.id,b)}catch(err){showError(err)}finally{busy=false}
   });
   document.addEventListener('change',async ev=>{
+    if(participant||inspecting)return;
     const input=ev.target,kind=input.dataset.read;if(!kind)return;
     const file=input.files?.[0];if(!file)return;
     input.value='';
     try{
       m.need(file.size<7000000,L('文件超过 7 MB','File exceeds 7 MB'));
       const data=JSON.parse(await file.text());
-      if(kind==='fill'||kind==='my-card'){
-        m.need(data.type==='cc.card'&&data.schema===1,L('请选择学术名片文件','Select an academic card'));
-        if(kind==='fill')fillCard(input.closest('form'),data.profile);
-        else {card=m.profile(data.profile);draw()}tell(L('已填入名片，请核对资料','Card loaded'));return;
-      }
       if(kind==='response'){
         if(data.type==='cc.receipt')await change({op:'receipt',receipt:data});
         else if(data.type==='cc.proposal')await change({op:'ballot',ballot:data});
@@ -450,6 +473,10 @@
   window.addEventListener('beforeunload',ev=>{if(dirty){ev.preventDefault();ev.returnValue=''}});
   async function init(){
     setLanguage();
+    if(participant){
+      $('contrib-app')?.remove();
+      window.setCheckerLanguage=undefined;
+    }
     if(embedded){
       request=JSON.parse(decodeURIComponent(embedded));ballot=request.authors.map(a=>a.id);drawRequest();return;
     }
@@ -457,11 +484,11 @@
       preview=(await api({op:'config'})).preview;
       if(ticket){login();return}
       setInterval(async()=>{
-        if(!online||busy||!['authors','review','export'].includes(page)||$('popup').open||document.hidden)return;
+        if(!online||inspecting||busy||!['authors','review','export'].includes(page)||$('popup').open||document.hidden)return;
         const current=online;
         try{
           const out=await manage('get');
-          if(online===current&&!busy&&!$('popup').open&&['authors','review','export'].includes(page)&&out.rev!==online.rev){sync(out);draw();tell(L('收到更新，进度已刷新','Progress updated'))}
+          if(online===current&&!inspecting&&!busy&&!$('popup').open&&['authors','review','export'].includes(page)&&out.rev!==online.rev){sync(out);draw();tell(L('收到更新，进度已刷新','Progress updated'))}
         }catch{tell(L('暂时无法同步，请刷新进度','Sync failed. Refresh progress.'),true)}
       },12000);
     }

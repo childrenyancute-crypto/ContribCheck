@@ -2,6 +2,10 @@
 
 ## 0.3.0 · local preview
 
+- Split submission management from each co-author’s personal form. Owners can preview an invitation without responding on anyone’s behalf.
+- Replaced reusable academic cards with per-manuscript data collection. Existing downloaded files are untouched.
+- Added Chinese and English interfaces with serif titles, line dividers and conditional required markers.
+
 - Added single-author invitations, email verification, revocation, live progress, and a loopback rehearsal with a simulated inbox.
 - Added private ordering rounds with grouped alternatives, optional participation, an alphabetical fallback, and named final approval.
 
