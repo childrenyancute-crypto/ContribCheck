@@ -1,0 +1,5 @@
+# Sources and notices
+
+- The English CRediT role names and identifiers follow the [NISO implementation table](https://credit.niso.org/implementing-credit/). See [CRediT](https://credit.niso.org/) for the taxonomy, definitions and attribution. The Chinese shortcuts in this project are local input labels. The examples, validation decisions, display order and resulting prose are project conventions. NISO has not certified this tool.
+- [MoonBit core](https://github.com/moonbitlang/core) supplies collections, CSV decoding, JSON serialization and runtime functions. The offline build embeds the installed core library’s LICENSE and NOTICE together with this project’s license inside the HTML element with ID `third-party-licenses`. The repository uses no third-party npm packages, remote fonts or analytics.
+- All test contributors, identifiers and assignments are fictional. The implementation, tests and documentation were developed with AI assistance. Test cases exercise the program’s own rules and do not constitute journal approval.
