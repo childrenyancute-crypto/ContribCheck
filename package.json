@@ -1,0 +1,9 @@
+{
+  "name": "contribcheck-demo",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "demo": "moon build --target js && node web/build.mjs",
+    "test": "moon build --target js && node --test cli/*.test.mjs"
+  }
+}
