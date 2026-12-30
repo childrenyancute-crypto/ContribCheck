@@ -146,25 +146,11 @@ fn valid_header(fields : Array[String]) -> Bool {
 }
 
 ///|
-fn physical_lines(input : String) -> Array[Int32] {
-  let result : Array[Int32] = []
-  let mut line : Int32 = 1
-  for raw in input.split("\n").to_array() {
-    let owned = raw.to_owned()
-    if !empty_physical_line(owned) {
-      result.push(line)
-    }
-    line += 1
-  }
-  result
-}
-
-///|
-fn line_for(lines : Array[Int32], index : Int32) -> Int32 {
-  if index < lines.length() {
-    lines[index]
+fn strip_cr(value : String) -> String {
+  if value.length() > 0 && value.code_unit_at(value.length() - 1).to_int() == 13 {
+    value[:value.length() - 1].to_owned()
   } else {
-    index + 1
+    value
   }
 }
 
@@ -175,11 +161,14 @@ fn line_for(lines : Array[Int32], index : Int32) -> Int32 {
 /// Chinese forms `作者编号,姓名,角色` and `编号,姓名,角色`. CSV quoting follows
 /// the standard library's RFC 4180 decoder. Cells may be empty and are trimmed
 /// for the returned row. A cell cannot contain a physical newline. Inputs are
-/// bounded to 1 MiB, 10,000 records, and 4,096 UTF-16 code units per cell.
+/// bounded to 1,048,576 UTF-16 code units, 10,000 records, and 4,096 UTF-16 code units per cell.
 pub fn parse(input : String) -> Array[Row] raise SheetError {
   if input.length() > MAX_INPUT_LENGTH {
     raise BadSheet(1, "input_too_large")
   }
+  // Remove a UTF-16 BOM before quote scanning. Otherwise a quoted first
+  // header cell would look like an unquoted BOM followed by a bare quote.
+  let input = strip_bom(input)
   let delimiter = choose_delimiter(input)
   match scan(input, delimiter) {
     Some(ScanIssue::MultilineCell(line)) =>
@@ -187,24 +176,39 @@ pub fn parse(input : String) -> Array[Row] raise SheetError {
     Some(ScanIssue::MalformedCsv(line)) => raise BadSheet(line, "malformed_csv")
     None => ()
   }
-  let records = @csv.decode(input, delimiter~, fields_per_record=Variable) catch {
-    _ => raise BadSheet(1, "malformed_csv")
-  }
-  if records.is_empty() {
-    raise BadSheet(1, "missing_header")
-  }
-  if !valid_header(records[0]) {
-    raise BadSheet(1, "invalid_header")
-  }
-  let lines = physical_lines(input)
-  let count = records.length() - 1
-  if count > MAX_ROWS {
-    raise BadSheet(line_for(lines, MAX_ROWS + 1), "too_many_rows")
-  }
   let result : Array[Row] = []
-  for i = 1; i < records.length(); i = i + 1 {
-    let fields = records[i]
-    let line = line_for(lines, i)
+  let mut line : Int32 = 1
+  let mut header_seen = false
+  let mut row_count : Int32 = 0
+  for raw in input.split("\n").to_array() {
+    let physical = raw.to_owned()
+    if empty_physical_line(physical) {
+      line += 1
+      continue
+    }
+    let records = @csv.decode(
+      strip_cr(physical),
+      delimiter~,
+      fields_per_record=Variable,
+    ) catch {
+      _ => raise BadSheet(line, "malformed_csv")
+    }
+    if records.length() != 1 {
+      raise BadSheet(line, "malformed_csv")
+    }
+    let fields = records[0]
+    if !header_seen {
+      if !valid_header(fields) {
+        raise BadSheet(line, "invalid_header")
+      }
+      header_seen = true
+      line += 1
+      continue
+    }
+    row_count += 1
+    if row_count > MAX_ROWS {
+      raise BadSheet(line, "too_many_rows")
+    }
     if fields.length() != 3 {
       raise BadSheet(line, "wrong_columns")
     }
@@ -219,6 +223,10 @@ pub fn parse(input : String) -> Array[Row] raise SheetError {
       name: fields[1].trim().to_owned(),
       role: fields[2].trim().to_owned(),
     })
+    line += 1
+  }
+  if !header_seen {
+    raise BadSheet(1, "missing_header")
   }
   result
 }
