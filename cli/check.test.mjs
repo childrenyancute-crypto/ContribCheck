@@ -39,3 +39,19 @@ test('missing file, invalid UTF-8 and unknown arguments have a separate exit sta
     assert.equal(result.stdout,'');
   }
 });
+test('two drafts report changes and refuse a misleading partial diff',()=>{
+  function compare(other) {
+    return spawnSync(process.execPath,['cli/diff.mjs','examples/team.csv',other],{encoding:'utf8'});
+  }
+  const ok=compare('examples/revision.csv');
+  assert.equal(ok.status,0,ok.stderr);
+  const r=JSON.parse(ok.stdout);
+  assert.deepEqual(r.added,['p4']);
+  assert.equal(r.order_changed,true);
+  assert.equal(r.changed.length,1);
+  assert.equal(r.changed[0].id,'p3');
+  assert.deepEqual(r.changed[0].roles_removed,['Software']);
+  const bad=compare('examples/review.csv');
+  assert.equal(bad.status,1);
+  assert.deepEqual(JSON.parse(bad.stdout).changed,[]);
+});

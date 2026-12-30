@@ -1,0 +1,77 @@
+// Generated file, DON'T EDIT IT
+package "childrenyancute-crypto/contribcheck"
+
+import {
+  "childrenyancute-crypto/contribcheck/roles",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn check(String) -> Report
+
+pub fn compare_drafts(String, String) -> Changes
+
+pub fn review(String) -> Review
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.ToJson)
+pub(all) struct Assignment {
+  label : String
+  ids : Array[String]
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Changes {
+  before_issues : Array[Issue]
+  after_issues : Array[Issue]
+  valid : Bool
+  added : Array[String]
+  removed : Array[String]
+  order_changed : Bool
+  changed : Array[Delta]
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Delta {
+  id : String
+  old_name : String
+  new_name : String
+  roles_added : Array[String]
+  roles_removed : Array[String]
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Issue {
+  line : Int32
+  code : String
+  detail : String
+  severity : String
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Person {
+  id : String
+  name : String
+  roles : Array[String]
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Report {
+  people : Array[Person]
+  issues : Array[Issue]
+  statement : String
+  by_role : Array[Assignment]
+  catalog : Array[@roles.Role]
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Review {
+  people : Array[Person]
+  issues : Array[Issue]
+}
+
+// Type aliases
+
+// Traits

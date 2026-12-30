@@ -4,6 +4,8 @@ package "childrenyancute-crypto/contribcheck/cli"
 // Values
 pub fn check_contributions(String) -> String
 
+pub fn compare_drafts(String, String) -> String
+
 // Errors
 
 // Types and methods
