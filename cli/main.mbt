@@ -11,3 +11,15 @@ pub fn check_contributions(input : String) -> String {
 pub fn compare_drafts(before : String, after : String) -> String {
   @json.to_json(@cc.compare_drafts(before, after)).stringify()
 }
+
+///|
+#export_name("renderTex")
+pub fn render_tex(input : String) -> String {
+  @tex.render(input)
+}
+
+///|
+#export_name("evaluateOrder")
+pub fn evaluate_order(input : String) -> String {
+  @consensus.evaluate(input)
+}

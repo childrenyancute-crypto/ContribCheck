@@ -1,0 +1,68 @@
+// Generated file, DON'T EDIT IT
+package "childrenyancute-crypto/contribcheck/consensus"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn evaluate(String) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Author {
+  id : String
+  given : String
+  family : String
+  sortKey : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Choice {
+  ids : Array[String]
+  count : Int32
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Evaluation {
+  error : String
+  alphabetical : Array[String]
+  choices : Array[Choice]
+  orderYes : Int32
+  creditYes : Int32
+  complete : Int32
+  unanimous : Bool
+  states : Array[State]
+}
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Input {
+  authors : Array[Author]
+  proposals : Array[Array[String]]
+  orderVersion : Int32
+  creditVersion : Int32
+  responses : Array[Response]
+}
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Response {
+  id : String
+  orderVersion : Int32
+  creditVersion : Int32
+  order : String
+  credit : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct State {
+  id : String
+  order : String
+  credit : String
+}
+
+// Type aliases
+
+// Traits

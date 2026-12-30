@@ -6,6 +6,10 @@ pub fn check_contributions(String) -> String
 
 pub fn compare_drafts(String, String) -> String
 
+pub fn evaluate_order(String) -> String
+
+pub fn render_tex(String) -> String
+
 // Errors
 
 // Types and methods

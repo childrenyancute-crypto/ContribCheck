@@ -6,3 +6,13 @@ target/
 .env.*
 node_modules/
 *.log
+private/
+*.sqlite*
+*.db*
+*.cc.json
+*.card.json
+*.receipt.json
+*.proposal.json
+
+review-*.html
+order-review.html

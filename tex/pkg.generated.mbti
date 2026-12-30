@@ -1,0 +1,56 @@
+// Generated file, DON'T EDIT IT
+package "childrenyancute-crypto/contribcheck/tex"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn aas_block(Array[Author]) -> String
+
+pub fn aas_main(String, String, String) -> String
+
+pub fn ieee_block(Array[Author]) -> String
+
+pub fn ieee_main(String, String, String) -> String
+
+pub fn render(String) -> String
+
+pub fn springer_block(Array[Author]) -> String
+
+pub fn springer_main(String, String, String) -> String
+
+// Errors
+
+// Types and methods
+#derive(@json.FromJson)
+pub(all) struct Author {
+  id : String
+  given : String
+  family : String
+  affiliations : Array[String]
+  email : String
+  orcid : String
+  corresponding : Bool
+  equal : Bool
+  roles : Array[String]
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub(all) struct Rendered {
+  authors : String
+  contributions : String
+  main : String
+  error : String
+}
+
+#derive(@json.FromJson)
+pub(all) struct Request {
+  template : String
+  title : String
+  authors : Array[Author]
+}
+
+// Type aliases
+
+// Traits

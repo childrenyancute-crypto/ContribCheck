@@ -1,6 +1,8 @@
 import {
   "childrenyancute-crypto/contribcheck" @cc,
   "moonbitlang/core/json",
+  "childrenyancute-crypto/contribcheck/consensus",
+  "childrenyancute-crypto/contribcheck/tex",
 }
 
 options(
