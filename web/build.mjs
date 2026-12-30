@@ -9,7 +9,7 @@ import { strict as assert } from 'node:assert';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const core = join(process.env.MOON_HOME || join(homedir(), '.moon'), 'lib', 'core');
 const read = path => readFileSync(path, 'utf8');
-const studio=read(join(root,'web/messages.js'))+'\n'+read(join(root,'web/model.mjs')).replace('export function makeModel','function makeModel')+'\n'+read(join(root,'web/studio.js'));
+const studio=read(join(root,'web/model.mjs')).replace('export function makeModel','function makeModel')+'\n'+read(join(root,'web/studio.js'));
 assert.ok(!studio.toLowerCase().includes('</script'));
 const template = read(join(root,'web/template.html'))
   .replace('<title>ContribCheck · 作者贡献声明校验</title>','<title>ContribCheck · 署名与贡献协作</title><meta id="invitation" content="">')
@@ -20,16 +20,23 @@ const source = read(join(root,'_build/js/debug/build/cli/cli.js'));
 const notice = [read(join(root,'LICENSE')),read(join(core,'LICENSE')),read(join(core,'NOTICE'))].join('\n');
 const marker = '<!--CONTRIB_ENGINE-->';
 assert.equal(template.split(marker).length, 2);
+// Build only the explicitly exported browser API. Fail early if a linked
+// package is missing, even when its screen isn't the initial tab.
+const browserApi = new Set([
+  'checkContributions', 'compareDrafts', 'evaluateOrder', 'renderTex',
+  'localizeMessage', 'checkerView', 'reviewView', 'uiAction', 'projectCommand', 'ownerView',
+]);
 const engine = source.replace(/^\s*\/\/# sourceMappingURL=.*$/gm,'')
   .replace(/export\s*\{([^}]*)\}/, (_, declarations) => declarations.split(',').map(pair=>{
     const [local,external]=pair.trim().split(/\s+as\s+/);
     assert.ok(/^[\w$]+$/.test(local));
-    assert.ok(['checkContributions','compareDrafts','evaluateOrder','renderTex'].includes(external));
+    assert.ok(browserApi.has(external), 'Unexpected MoonBit export: '+external);
     return 'window.'+external+' = '+local+';';
   }).join('\n')).replace(/<\/script/ig,'<\\/script');
 const bundle = '(function(){\n'+engine+'\n})();';
 const context = {window:{}};
 runInNewContext(bundle,context);
+for(const name of browserApi) assert.equal(typeof context.window[name], 'function', name);
 const inspect = path => JSON.parse(context.window.checkContributions(read(join(root,path))));
 assert.equal(inspect('examples/team.csv').people.length,3);
 assert.equal(inspect('examples/review.csv').statement,'');

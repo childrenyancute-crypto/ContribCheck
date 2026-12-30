@@ -1,0 +1,21 @@
+// Generated file, DON'T EDIT IT
+package "childrenyancute-crypto/contribcheck/review_ui"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn action(String) -> String
+
+pub fn byline(@json.Json, String) -> String
+
+pub fn render(String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

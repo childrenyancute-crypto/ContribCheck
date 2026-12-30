@@ -1,5 +1,9 @@
 import {
   "childrenyancute-crypto/contribcheck" @cc,
+  "childrenyancute-crypto/contribcheck/checker_ui",
+  "childrenyancute-crypto/contribcheck/review_ui",
+  "childrenyancute-crypto/contribcheck/owner_ui",
+  "childrenyancute-crypto/contribcheck/project",
   "moonbitlang/core/json",
   "childrenyancute-crypto/contribcheck/consensus",
   "childrenyancute-crypto/contribcheck/tex",

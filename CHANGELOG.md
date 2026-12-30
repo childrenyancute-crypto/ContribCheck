@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.0 · MoonBit project workflow and interface
+
+- Moved manuscript records, participant details, invitations, order proposals, version checks, receipt handling and export checks into MoonBit.
+- Moved owner and co-author views, approval forms, action rules and bilingual checker results into MoonBit. Kept the existing styles and the 12-step offline tour.
+- Retained the 0.3.0 project and receipt formats. Added regression tests for outstanding receipts, private fields and cancellation of changes.
+- The optional collaboration service and lightweight public form still use JavaScript. Online collection remains experimental.
+
 ## 0.3.0 · Offline workflow and interactive tour
 
 - Added a self-contained 12-step walkthrough with a fictional team, a disputed author order, separate approvals and six LaTeX formats.

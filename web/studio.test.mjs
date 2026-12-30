@@ -344,3 +344,52 @@ test('small public page handles sorting, language changes and a single anonymous
   assert.equal(vote.round,3);
   assert.equal(o.$('#vote'),null);
 });
+
+test('v0.3 saved manuscript and outstanding receipt still work across the MoonBit migration',async t=>{
+  // Serialized schema 1 data. This must remain independent of makeModel.
+  const profile={given:'An',family:'Li',sortKey:'',affiliations:['Theory & Optics'],
+    contact:'private@example.org',email:'public@example.org',orcid:''};
+  const author={...profile,id:'author-1',roles:['Validation'],corresponding:true,equal:false};
+  const project={type:'cc.project',schema:1,title:'Sample <A> & "B"',authors:[author],
+    id:'paper-1',phase:'review',round:1,orderVersion:4,creditVersion:2,responses:[],
+    proposals:[],used:[],source:'负责人草案'};
+  const receipt={type:'cc.receipt',project:project.id,id:author.id,rid:'reply-1',
+    previous:'',orderVersion:4,creditVersion:2,profile,order:'yes',credit:'yes',note:''};
+  const o=desk(t);
+  await o.upload('project',JSON.stringify(project));
+  assert.equal(o.$('h1').textContent,project.title);
+  assert.equal(o.$('h1 a'),null);
+  await o.go('review');
+  await o.upload('response',JSON.stringify(receipt));
+  assert.match(o.$('.metric').textContent,/1 \/ 1/);
+  await o.click('save');
+  const saved=JSON.parse(await o.last());
+  assert.deepEqual(saved.authors,[author]);
+  assert.equal(saved.schema,1);
+  assert.equal(saved.responses[0].rid,receipt.rid);
+  await o.go('export');
+  assert.equal(o.$('[data-act=tex]').disabled,false);
+  assert.ok(!o.$('#tex-main').textContent.includes(profile.contact));
+  await o.go('review');
+  await o.upload('response',JSON.stringify(receipt));
+  assert.match(o.$('#toast').textContent,/已收到这份回执/);
+});
+
+test('cancelled author removal, project switch and invitation change leave the manuscript intact',async t=>{
+  const o=desk(t);
+  o.w.confirm=()=>false;
+  await o.click('edit');
+  await o.click('remove');
+  assert.equal(o.$('#popup').open,true);
+  o.$('#popup input[name=contact]').value='changed@example.org';
+  await o.submit('#dialog-form');
+  assert.match(o.$('#form-error').textContent,/未修改/);
+  await o.click('cancel');
+  await o.click('move-down','0');
+  await o.click('new');
+  assert.equal(o.$('#popup').open,false);
+  await o.click('save');
+  const p=JSON.parse(await o.last());
+  assert.equal(p.authors.length,3);
+  assert.equal(p.authors[1].contact,'mei@example.org');
+});

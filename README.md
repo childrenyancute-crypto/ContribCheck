@@ -2,9 +2,9 @@
 
 [![Verify](https://github.com/childrenyancute-crypto/ContribCheck/actions/workflows/verify.yml/badge.svg)](https://github.com/childrenyancute-crypto/ContribCheck/actions/workflows/verify.yml)
 
-**论文署名、贡献确认与 LaTeX 排版** · ContribCheck 0.3.0
+**论文署名、贡献确认与 LaTeX 排版** · ContribCheck 0.4.0
 
-**[下载 12 页离线导览](https://github.com/childrenyancute-crypto/ContribCheck/releases/download/v0.3.0/ContribCheck-tour.html)**　·　[下载离线工作台](https://github.com/childrenyancute-crypto/ContribCheck/releases/download/v0.3.0/ContribCheck.html)　·　[查看版本说明](https://github.com/childrenyancute-crypto/ContribCheck/releases/tag/v0.3.0)
+**[下载 12 页离线导览](https://github.com/childrenyancute-crypto/ContribCheck/releases/download/v0.4.0/ContribCheck-tour.html)**　·　[下载离线工作台](https://github.com/childrenyancute-crypto/ContribCheck/releases/download/v0.4.0/ContribCheck.html)　·　[查看版本说明](https://github.com/childrenyancute-crypto/ContribCheck/releases/tag/v0.4.0)
 
 下载后用桌面浏览器打开 HTML 文件。无需安装、注册或联网。导览使用三位虚构作者，每次翻页都会载入预设进度。实际处理稿件请用离线工作台，妥善保存含个人信息的文件。
 
@@ -20,7 +20,16 @@
 
 右上角可切换中文和英文。点击标题可修改稿件名称，点击作者姓名可编辑资料或移除作者。语言切换不会翻译稿件内容。
 
-核心规则由 MoonBit 实现。可从[四个导出入口](cli/main.mbt)追踪到[贡献校验](review.mbt)、[两稿对比](changes.mbt)、[署名排序与版本确认](consensus/)和[LaTeX 生成](tex/)。网页通过编译后的 JavaScript 调用这些规则。[网页界面与项目操作](web/)、[可选协作服务](server/)和[导览](tour/)另用 JavaScript 编写，菜单栏启动器使用 Swift。
+工作台主要用 MoonBit 编写。浏览器运行的是 MoonBit 编译生成的 JavaScript，下载后无需安装 MoonBit。0.4.0 沿用 0.3.0 的项目和回执格式，可以继续处理已发出的确认页。
+
+| 功能 | MoonBit 源码 |
+| --- | --- |
+| 档案、个人页、回执、资料变更和版本管理 | [项目操作](project/) · [排序与确认](consensus/) |
+| 负责人工作台、合作者填报、排序提案和操作确认 | [负责人页面](owner_ui/) · [合作者页面与交互](review_ui/) |
+| 贡献表校验、两稿对比、双语检查结果 | [贡献校验](review.mbt) · [修订对比](changes.mbt) · [检查界面](checker_ui/) |
+| 六种 LaTeX 模板 | [排版生成](tex/) |
+
+[编译入口](cli/main.mbt)与[浏览器适配代码](web/)连接。JavaScript 负责读写文件、剪贴板、浏览器事件、网络通信及依赖系统语言环境的姓名排序等操作。[导览外壳](tour/)、[可选协作服务](server/)和实验性在线采集的[轻量填报页](web/guest.html)仍使用 JavaScript。macOS 菜单栏启动器使用 Swift。
 
 ## 在自己的 Mac 上收集资料（在线采集为实验性功能）
 

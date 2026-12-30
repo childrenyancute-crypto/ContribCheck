@@ -66,57 +66,59 @@
       const $ = (id) => document.getElementById(id), input = $("source-input");
       const errorExample = ["id,name,role","A01,Li Wei,Conceptualization","A01,Li Wei,Conceptualization","A02,Li Wei,Softwrae","A03,Chen Yu,","A01,Li Wei,Funding acquisition","A02,Lina Chen,Software"].join("\n");
       const validExample = ["id,name,role","A01,Li Wei,Conceptualization","A01,Li Wei,Software","A02,Chen Yu,Data curation","A02,Chen Yu,Validation","A03,Wang Yue,Visualization","A03,Wang Yue,Writing – review & editing"].join("\n");
-      const labels = {zh:{missing_id:"缺少作者编号",missing_name:"缺少作者姓名",missing_role:"缺少贡献角色",unknown_role:"无法识别的角色名称",duplicate_role:"同一作者重复分配角色",same_name:"同名作者使用了不同编号",conflicting_name:"同一编号对应多个姓名",empty_sheet:"表格为空",missing_header:"缺少表头",invalid_header:"表头不符合要求",malformed_csv:"CSV 或 TSV 格式错误",wrong_columns:"列数不正确",multiline_cell:"单元格含有换行",input_too_large:"输入文件过大",too_many_rows:"数据行数超过上限",cell_too_large:"单元格内容过长",engine_unavailable:"校验引擎未加载",engine_error:"校验引擎运行异常",invalid_result:"校验结果无效",file_encoding:"未导入新文件",engineDetail:"当前页面尚未嵌入校验引擎，请打开打包后的离线页面。",invalidDetail:"校验引擎没有返回可识别的结果。",errorDetail:"校验引擎返回异常，未生成声明。",noIssues:"没有发现问题。",continueCheck:"可以继续检查声明和角色分配。",noPeople:"暂无可展示的作者。",noRoles:"暂无按角色汇总。",waitingEngine:"等待引擎",readyEngine:"MoonBit 引擎已就绪",rows:"行",chars:"字符",baselineHint:"",baselineOpen:"对比暂停，请检查当前表格。",baselineDiff:"与对照稿的差异",baselineSame:"与对照稿一致",missingStatement:"修正错误后可导出。",confirmHint:"请与合作者核实分工",promptHint:"请确认提示后再提交",errors:"个错误",warnings:"条提醒",line:"第",table:"表格",firstLine:"首次出现在第",suggest:"是否想写",previous:"此前登记为",otherId:"另一位作者的编号为",checkData:"需要检查的数据",checkOriginal:"请核对原表",copied:"已复制",copyFailed:"复制失败",copy:"复制",download:"下载",valid:"校验通过",needs:"需要处理",hasHint:"有提示"},en:{missing_id:"Missing author ID",missing_name:"Missing author name",missing_role:"Missing contribution role",unknown_role:"Unknown role",duplicate_role:"Duplicate role for this author",same_name:"Same name with different IDs",conflicting_name:"One ID has multiple names",empty_sheet:"Empty table",missing_header:"Missing header",invalid_header:"Invalid header",malformed_csv:"Malformed CSV or TSV",wrong_columns:"Wrong number of columns",multiline_cell:"Cell contains a line break",input_too_large:"Input file is too large",too_many_rows:"Too many rows",cell_too_large:"Cell is too long",engine_unavailable:"Checker not loaded",engine_error:"Checker error",invalid_result:"Invalid checker result",file_encoding:"No new file imported",engineDetail:"The checker is not embedded. Open the built offline page.",invalidDetail:"The checker returned an unreadable result.",errorDetail:"The checker failed and no statement was generated.",noIssues:"No issues found.",continueCheck:"You can continue reviewing roles.",noPeople:"No authors to show.",noRoles:"No role summary.",waitingEngine:"Waiting for engine",readyEngine:"MoonBit engine ready",rows:"rows",chars:"chars",baselineHint:"",baselineOpen:"Comparison paused. Check the current table.",baselineDiff:"Changes from baseline",baselineSame:"No changes from baseline",missingStatement:"Correct errors to export.",confirmHint:"Confirm roles with co-authors",promptHint:"Review the hints before submitting",errors:"errors",warnings:"warnings",line:"Line",table:"Table",firstLine:"First seen on line",suggest:"Did you mean",previous:"Previously",otherId:"Other author ID",checkData:"Check this data",checkOriginal:"Review the source table",copied:"Copied",copyFailed:"Copy failed",copy:"Copy",download:"Download",valid:"Valid",needs:"Needs review",hasHint:"Has hints"}};
       let language = "zh", baseline = null, runToken = 0, fileWarning = "";
-      const T = (key) => labels[language][key] || labels.zh[key] || key;
-      function make(tag, cls, text) { const node=document.createElement(tag); if(cls)node.className=cls; if(text!==undefined)node.textContent=String(text); return node; }
+      const T = key => window.localizeMessage(key,language);
       function engineReady() { return typeof window.checkContributions === "function"; }
       function fallbackResult() { return {people:[],issues:[{line:0,code:"engine_unavailable",detail:T("engineDetail"),severity:"error"}],statement:"",by_role:[],catalog:[]}; }
       function normalizeResult(value) { const result=value&&typeof value==="object"?value:{}; return {people:Array.isArray(result.people)?result.people:[],issues:Array.isArray(result.issues)?result.issues:[{line:0,code:"invalid_result",detail:T("invalidDetail"),severity:"error"}],statement:typeof result.statement==="string"?result.statement:"",by_role:Array.isArray(result.by_role)?result.by_role:[],catalog:Array.isArray(result.catalog)&&result.catalog.length?result.catalog:[]}; }
       function runEngine(source) { if(!engineReady())return fallbackResult(); try{return normalizeResult(JSON.parse(window.checkContributions(source)));}catch(_){return normalizeResult({issues:[{line:0,code:"engine_error",detail:T("errorDetail"),severity:"error"}],statement:""});} }
       function lineBounds(line) { const wanted=Math.max(1,Number(line)||1),lines=input.value.split("\n"),index=Math.min(wanted-1,lines.length-1); let start=0; for(let i=0;i<index;i+=1)start+=lines[i].length+1; return [start,start+(lines[index]||"").length]; }
       function focusIssue(line) { const [start,end]=lineBounds(line);input.focus();input.setSelectionRange(start,end);input.scrollTop=Math.max(0,(input.value.slice(0,start).split("\n").length-4)*21); }
-      function renderIssues(issues) { const list=$("issue-list");list.replaceChildren();if(!issues.length)return; issues.forEach(issue=>{const button=make("button","issue"+(issue.severity==="warning"?" warning":""));button.type="button";const line=Number(issue.line)||0;button.append(make("span","issue-line",line?(language==="zh"?"第 "+line+" 行":"Line "+line):T("table")));const body=make("span"),label=T(issue.code)||T("checkData");body.append(make("span","issue-code",label));const hints={duplicate_role:T("firstLine")+" "+issue.detail+(language==="zh"?" 行":""),unknown_role:T("suggest")+" "+issue.detail,conflicting_name:T("previous")+" "+issue.detail,same_name:T("otherId")+" "+issue.detail};body.append(make("span","issue-detail",issue.detail?" · "+(hints[issue.code]||issue.detail):""));button.append(body,make("span","issue-arrow",line?"↗":""));if(line)button.addEventListener("click",()=>focusIssue(line));list.append(button);}); }
-      function renderPeople(people) { const list=$("person-list");list.replaceChildren();if(!people.length){list.append(make("div","empty-state",language==="zh"?"暂无可展示的作者。":"No authors to show."));return;}people.forEach(person=>{const card=make("div","person-card");card.append(make("span","person-id",person.id||"—"),make("span","person-name",person.name||"—"),make("span","person-roles",Array.isArray(person.roles)&&person.roles.length?person.roles.join(" · "):T("missing_role")));list.append(card);}); }
-      function renderByRole(byRole) { const list=$("role-list");list.replaceChildren();if(!byRole.length){list.append(make("div","empty-state",T("noRoles")));return;}byRole.forEach(group=>{const row=make("div","role-line");row.append(make("span","role-name",group.label||"—"),make("span","role-people",Array.isArray(group.ids)&&group.ids.length?group.ids.join(language==="zh"?"、":", "):T("noPeople")));list.append(row);}); }
-      function renderCatalog(catalog) { const node=$("catalog");node.replaceChildren();catalog.forEach(role=>{const line=make("div","catalog-line");line.append(make("span","catalog-en",role.label||""),make("span","catalog-zh",language==="zh"?(role.zh||""):""),make("span","catalog-id",role.uuid||""));node.append(line);}); }
+      const markup = (kind,value) => window.checkerView(JSON.stringify({lang:language,kind,value}));
+      $("issue-list").addEventListener("click",event=>{
+        const item=event.target.closest("[data-focus-line]");
+        if(item && Number(item.dataset.focusLine)>0)focusIssue(Number(item.dataset.focusLine));
+      });
       function setDownload(statement,enabled) { const copy=$("copy-statement"),download=$("download-statement");copy.disabled=!enabled;download.disabled=!enabled;copy.textContent=T("copy");download.textContent=T("download");copy.onclick=enabled?async()=>{try{await navigator.clipboard.writeText(statement);copy.textContent=T("copied");setTimeout(()=>{copy.textContent=T("copy");},1200);}catch(_){copy.textContent=T("copyFailed");setTimeout(()=>{copy.textContent=T("copy");},1200);}}:null;download.onclick=enabled?()=>{const blob=new Blob([statement+"\n"],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download="credit-contribution-statement.txt";anchor.click();setTimeout(()=>URL.revokeObjectURL(url),800);}:null; }
-      function compare(result) { const note=$("draft-note"),list=$("draft-results");list.replaceChildren();$("remember").disabled=!result.statement||Boolean(fileWarning)||baseline!==null;$("forget").disabled=baseline===null;if(baseline===null){note.textContent=T("baselineHint");return;}note.textContent=T("baselineOpen");if(!result.statement||fileWarning)return;const diff=JSON.parse(window.compareDrafts(baseline,input.value));if(!diff.valid)return;const line=text=>list.append(make("li","",text));if(diff.added.length)line((language==="zh"?"新增作者：":"Added authors: ")+diff.added.join(language==="zh"?"、":", "));if(diff.removed.length)line((language==="zh"?"移除作者：":"Removed authors: ")+diff.removed.join(language==="zh"?"、":", "));if(diff.order_changed)line(language==="zh"?"两稿共有作者的相对顺序发生了变化":"The relative order of shared authors changed");for(const d of diff.changed){if(d.old_name!==d.new_name)line(d.id+(language==="zh"?" 姓名：":" name: ")+d.old_name+" → "+d.new_name);if(d.roles_added.length)line(d.id+(language==="zh"?" 新增分工：":" added roles: ")+d.roles_added.join(language==="zh"?"、":", "));if(d.roles_removed.length)line(d.id+(language==="zh"?" 移除分工：":" removed roles: ")+d.roles_removed.join(language==="zh"?"、":", "));}note.textContent=list.children.length?T("baselineDiff"):T("baselineSame"); }
+      function compare(result) {
+        const note=$("draft-note"), list=$("draft-results");
+        list.replaceChildren();
+        $("remember").disabled=!result.statement||Boolean(fileWarning)||baseline!==null;
+        $("forget").disabled=baseline===null;
+        if(baseline===null){note.textContent=T("baselineHint");return}
+        note.textContent=T("baselineOpen");
+        if(!result.statement||fileWarning)return;
+        const diff=JSON.parse(window.compareDrafts(baseline,input.value));
+        if(!diff.valid)return;
+        list.innerHTML=markup("comparison",diff);
+        note.textContent=list.children.length?T("baselineDiff"):T("baselineSame");
+      }
       $("remember").addEventListener("click",()=>{baseline=input.value;check();});$("forget").addEventListener("click",()=>{baseline=null;check();});
       function render(result) {
         compare(result);
         const {issues,people,statement} = result;
         const errors = issues.filter(i => i.severity !== "warning").length;
-        const n = people.length;
-        $("stats").textContent = language==="zh"
-          ? n+" 位作者 · "+issues.length+" 个问题"
-          : n+(n===1?" author":" authors")+" · "+issues.length+(issues.length===1?" issue":" issues");
+        $("stats").textContent=markup("stats",{people:people.length,issues:issues.length});
         $("input-count").textContent=(input.value?input.value.split("\n").length:0)+" "+T("rows");
-        renderIssues(issues);
-        renderPeople(people);
-        renderByRole(result.by_role);
-        renderCatalog(result.catalog);
+        $("issue-list").innerHTML=markup("issues",issues);
+        $("person-list").innerHTML=markup("people",people);
+        $("role-list").innerHTML=markup("roles",result.by_role);
+        $("catalog").innerHTML=markup("catalog",result.catalog);
         $("status-caption").textContent = errors ? T("missingStatement") : "";
-        $("statement-box").textContent = errors ? "" : statement;
+        $("statement-box").innerHTML = errors ? "" : markup("statement",statement);
         setDownload(statement,!!statement&&!errors);
       }
-      function check(){const token=++runToken,result=runEngine(input.value);if(fileWarning)result.issues=result.issues.concat([{line:0,code:"file_encoding",detail:fileWarning[language==="zh"?0:1],severity:"error"}]);if(token===runToken)render(result);}
+      function check(){const token=++runToken,result=runEngine(input.value);if(fileWarning)result.issues=result.issues.concat([{line:0,code:"file_encoding",detail:T(fileWarning),severity:"error"}]);if(token===runToken)render(result);}
       function setLanguage(next) {
         language=next==="en"?"en":"zh";
-        const labels = {
-          "input-title":["贡献表","Contribution table"],"input-note":["CSV / TSV · id,name,role","CSV / TSV · id,name,role"],
-          "file-label":["导入","Import"],"load-ok":["正确示例","Valid sample"],"load-error":["有误示例","Error sample"],
-          "clear-input":["清空","Clear"],"draft-title":["两稿对比","Compare drafts"],"result-title":["审阅结果","Review"],
-          "remember":["设为对照稿","Set baseline"],"forget":["清除对照稿","Clear baseline"],
-          "by-person-label":["按作者","By author"],"by-role-label":["按角色","By role"],
-          "reference-label":["14 个 CRediT 角色","14 CRediT roles"]
-        };
-        for(const [id,pair] of Object.entries(labels)) $(id).textContent = pair[language==="zh"?0:1];
+        ["input-title","input-note","file-label","load-ok","load-error","clear-input",
+          "draft-title","result-title","remember","forget","by-person-label",
+          "by-role-label","reference-label"].forEach(id=>$(id).textContent=T(id));
         check();
       }
       window.setCheckerLanguage=setLanguage;
       $("load-error").addEventListener("click",()=>{fileWarning="";input.value=errorExample;check();input.focus();});$("load-ok").addEventListener("click",()=>{fileWarning="";input.value=validExample;check();input.focus();});$("clear-input").addEventListener("click",()=>{fileWarning="";input.value="";check();input.focus();});
-      $("file-input").addEventListener("change",async(event)=>{const file=event.target.files&&event.target.files[0];if(!file)return;event.target.value="";const token=++runToken;if(file.size>4194304){fileWarning=["文件过大。","File too large."];check();return;}try{const bytes=await file.arrayBuffer();if(token!==runToken)return;input.value=new TextDecoder("utf-8",{fatal:true}).decode(bytes);fileWarning="";}catch(_){if(token!==runToken)return;fileWarning=["请检查 UTF-8 编码。","Check the UTF-8 encoding."];}check();});
+      $("file-input").addEventListener("change",async(event)=>{const file=event.target.files&&event.target.files[0];if(!file)return;event.target.value="";const token=++runToken;if(file.size>4194304){fileWarning="fileTooLarge";check();return;}try{const bytes=await file.arrayBuffer();if(token!==runToken)return;input.value=new TextDecoder("utf-8",{fatal:true}).decode(bytes);fileWarning="";}catch(_){if(token!==runToken)return;fileWarning="fileEncodingHint";}check();});
       input.addEventListener("input",()=>{fileWarning="";check();});input.value=errorExample;setLanguage(language);
     })();
   </script>

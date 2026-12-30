@@ -4,11 +4,23 @@ package "childrenyancute-crypto/contribcheck/cli"
 // Values
 pub fn check_contributions(String) -> String
 
+pub fn checker_view(String) -> String
+
 pub fn compare_drafts(String, String) -> String
 
 pub fn evaluate_order(String) -> String
 
+pub fn localize_message(String, String) -> String
+
+pub fn owner_view(String) -> String
+
+pub fn project_command(String) -> String
+
 pub fn render_tex(String) -> String
+
+pub fn review_view(String) -> String
+
+pub fn ui_action(String) -> String
 
 // Errors
 

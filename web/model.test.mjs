@@ -194,3 +194,31 @@ test('Han names stay family-first in the byline, all six TeX outputs and contrib
     assert.ok(t.main.includes(t.authors));
   }
 });
+
+test('schema 1 rejects malformed records instead of filling in private details or approvals',()=>{
+  const p=project();
+  for(const field of ['given','email','contact','orcid']){
+    const invalid=structuredClone(p);
+    delete invalid.authors[0][field];
+    assert.throws(()=>model.read(invalid),field);
+  }
+  const approved=model.update(p,{op:'receipt',receipt:receipt(p,'a')});
+  for(const field of ['order','credit','note','at']){
+    const invalid=structuredClone(approved);
+    delete invalid.responses[0][field];
+    assert.throws(()=>model.read(invalid),field);
+  }
+  assert.throws(()=>model.read({...p,round:2**32}));
+  const stale=receipt(p,'a');
+  delete stale.previous;
+  assert.throws(()=>model.update(p,{op:'receipt',receipt:stale}));
+});
+
+test('profile normalization handles mixed-case ORCID URLs and canonically equivalent affiliations',()=>{
+  const a=project().authors[0];
+  const card=model.profile({...a,orcid:'HTTPS://Orcid.Org/0000-0002-1825-0097',
+    affiliations:['École','E\u0301cole']});
+  assert.deepEqual(card.affiliations,['École']);
+  assert.equal(card.orcid,'0000-0002-1825-0097');
+  assert.throws(()=>model.profile({...a,orcid:'0000-0002-1825-00😀'}));
+});

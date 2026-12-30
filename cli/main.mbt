@@ -23,3 +23,39 @@ pub fn render_tex(input : String) -> String {
 pub fn evaluate_order(input : String) -> String {
   @consensus.evaluate(input)
 }
+
+///|
+#export_name("localizeMessage")
+pub fn localize_message(text : String, lang : String) -> String {
+  @checker_ui.localize(text, lang)
+}
+
+///|
+#export_name("checkerView")
+pub fn checker_view(input : String) -> String {
+  @checker_ui.render(input)
+}
+
+///|
+#export_name("reviewView")
+pub fn review_view(input : String) -> String {
+  @review_ui.render(input)
+}
+
+///|
+#export_name("uiAction")
+pub fn ui_action(input : String) -> String {
+  @review_ui.action(input)
+}
+
+///|
+#export_name("ownerView")
+pub fn owner_view(input : String) -> String {
+  @owner_ui.render(input)
+}
+
+///|
+#export_name("projectCommand")
+pub fn project_command(input : String) -> String {
+  @project.command(input)
+}
