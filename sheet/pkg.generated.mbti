@@ -1,0 +1,27 @@
+// Generated file, DON'T EDIT IT
+package "childrenyancute-crypto/contribcheck/sheet"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn parse(String) -> Array[Row] raise SheetError
+
+// Errors
+pub(all) suberror SheetError {
+  BadSheet(Int32, String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Row {
+  line : Int32
+  id : String
+  name : String
+  role : String
+}
+
+// Type aliases
+
+// Traits
