@@ -16,10 +16,10 @@ function validate(fn){
   }
 }
 // Project management and participant sessions never use the same credential.
-export function createService({db,origin,adminKey,send,preview=false,now=Date.now}) {
-  requireThat(preview || (adminKey?.length>=24 && typeof send==='function' && /^https:\/\//.test(origin)), '正式服务需要 HTTPS、管理口令和邮件配置');
+export function createService({db,origin,adminKey,send,preview=false,now=Date.now,linkAccess=null}) {
+  requireThat(preview || (linkAccess && adminKey?.length>=24) || (adminKey?.length>=24 && typeof send==='function' && /^https:\/\//.test(origin)), '正式服务需要 HTTPS、管理口令和邮件配置');
   const inbox=new Map(), demoTokens=new Map();
-  const auth=createAuth(db,{send:preview?async m=>{inbox.set(m.to,m.text)}:send,now});
+  const auth=linkAccess||createAuth(db,{send:preview?async m=>{inbox.set(m.to,m.text)}:send,now});
   db.exec('PRAGMA secure_delete=ON; CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY, owner TEXT NOT NULL, rev INTEGER NOT NULL, body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS participation(project TEXT, author TEXT, PRIMARY KEY(project,author)) WITHOUT ROWID;');
   const load=id=>db.prepare('SELECT * FROM projects WHERE id=?').get(id);
   const clearVotes=id=>db.prepare('DELETE FROM participation WHERE project=?').run(id);
@@ -49,7 +49,7 @@ export function createService({db,origin,adminKey,send,preview=false,now=Date.no
     if(op==='create'){
       requireThat(preview||equal(b.admin,adminKey));
       const p=validate(()=>model.read(b.project));
-      requireThat(!load(p.id),'该项目已在线，请使用原管理凭证打开',409);
+      requireThat(!load(p.id),linkAccess?'本机已有此项目，请从本机项目中打开':'该项目已在线，请使用原管理凭证打开',409);
       requireThat(p.phase!=='choose','请先选定草案',400);
       // Imported local receipts are not server-verified.
       for (const r of p.responses)r.via='offline';
@@ -57,6 +57,7 @@ export function createService({db,origin,adminKey,send,preview=false,now=Date.no
       db.prepare('INSERT INTO projects VALUES(?,?,1,?)').run(p.id,hash(owner).toString('hex'),JSON.stringify(p));
       return {...ownerState(p,1),owner};
     }
+    if(linkAccess&&['challenge','verify','invite'].includes(op))requireThat(false);
     if(op==='challenge'){
       await auth.challenge(b.token);
       return preview ? {sent:true,example:inbox.get(demoTokens.get(b.token))} : {sent:true};
@@ -82,7 +83,7 @@ export function createService({db,origin,adminKey,send,preview=false,now=Date.no
       }else{
         requireThat(b.receipt?.id===authorId);
         const a=model.member(p,authorId);
-        requireThat(b.receipt.profile?.contact===a.contact,'验证邮箱须由负责人更改并重新邀请',400);
+        requireThat(linkAccess||b.receipt.profile?.contact===a.contact,'验证邮箱须由负责人更改并重新邀请',400);
         const next=validate(()=>model.update(p,{op:'receipt',receipt:b.receipt,via:'online'}));
         save(next,row.rev);
       }
@@ -90,7 +91,7 @@ export function createService({db,origin,adminKey,send,preview=false,now=Date.no
     }
     requireThat(typeof b.id==='string'&&typeof b.owner==='string');
     const row=load(b.id);
-    requireThat(row&&timingSafeEqual(hash(b.owner),Buffer.from(row.owner,'hex')));
+    requireThat(row&&(linkAccess?equal(b.owner,adminKey):timingSafeEqual(hash(b.owner),Buffer.from(row.owner,'hex'))));
     const p=JSON.parse(row.body);
     if(op==='get')return ownerState(p,row.rev);
     requireThat(b.rev===row.rev,'已有新回执或其他修改，请刷新后操作',409);
@@ -107,7 +108,7 @@ export function createService({db,origin,adminKey,send,preview=false,now=Date.no
       if(c.op==='collect'||c.op==='close') clearVotes(p.id);
       for(const a of p.authors){
         const updated=next.authors.find(x=>x.id===a.id);
-        if (!updated||updated.contact!==a.contact){
+        if (!updated||(updated.contact!==a.contact&&!(linkAccess&&c.op==='resolve'&&p.responses.some(r=>r.id===a.id&&r.via==='online')))){
           auth.revoke(p.id,a.id);inbox.delete(a.contact);
         }
       }

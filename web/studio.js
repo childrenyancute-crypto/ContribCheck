@@ -7,7 +7,8 @@
   const network=!!$('online-mode')&&/^https?:$/.test(location.protocol);
   const ticket=new URLSearchParams(location.hash.slice(1)).get('invite');
   const embedded=$('invitation').content;
-  const participant=!!(embedded||ticket);
+  const guestOnly=!!$('guest-only');
+  const participant=!!(guestOnly||embedded||ticket);
   const pristine=participant?'':'<!doctype html>\n'+document.documentElement.outerHTML;
   const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
   const e=escape;
@@ -34,7 +35,7 @@
     lang=L('en','zh');
     try{localStorage.setItem('cc.language',lang)}catch{}
     setLanguage();$('toast').hidden=true;
-    if(ticket&&!request)login();else draw();
+    if((guestOnly||hosting&&ticket)&&!request)unavailable();else if(ticket&&!request)login();else draw();
     if(form){
       const next=$(form.id);
       for(const [name,value,checked] of fields){
@@ -46,6 +47,7 @@
     document.querySelectorAll('#studio details').forEach((d,i)=>{if(i<expanded.length)d.open=expanded[i]});
   }
   let p=participant?null:m.sample(),page='authors',fmt='revtex',draft=true,request=null,session='',voted=false,ballot=[],online=null,preview=false;
+  let hosting=false,sharing={phase:'off'};
   let inspecting=false,message='',busy=false,shownLink='',dirty=false;
   const getAuth=id=>m.member(p,id);
   const state=()=>m.status(p);
@@ -78,16 +80,21 @@
   }
   const manage=(op,data={})=>api({...online,op,...data});
   function sync(out){
-    p=m.read(out.project);online={id:p.id,owner:out.owner||online.owner,rev:out.rev};
+    p=m.read(out.project);online=hosting?{id:p.id,rev:out.rev}:{id:p.id,owner:out.owner||online.owner,rev:out.rev};
+    if(hosting){
+      sharing=out.sharing;
+      if(!sharing.links?.some(x=>x.url===shownLink))shownLink='';
+    }
     preview=out.preview;draft=false;dirty=false;
   }
   async function change(cmd){
+    if(hosting&&!online)sync(await api({op:'create',project:p}));
     if(online)sync(await manage('change',{command:cmd}));
     else {p=m.update(p,cmd);dirty=true;draft=false}
     shownLink='';draw();
   }
   function start(q,isSample=false){
-    online=null;p=m.read(q);draft=isSample;dirty=false;page='authors';shownLink='';draw();
+    online=null;sharing={phase:'off'};p=m.read(q);draft=isSample;dirty=false;page='authors';shownLink='';draw();
   }
   function modal(title,content,action,label,extra=''){
     const d=$('popup');
@@ -190,14 +197,49 @@
       ${s.choices.map((c,i)=>`<div class="line entry"><small>${c.count} ${L('份','×')}</small><div class="grow">${orderNames(c.ids)}</div>${btn('choose',L('选作草案','Use draft'),'',String(i))}</div>`).join('')}`;
     return `<div class="split"><section>${inner}</section>${summary(p)}</div>`;
   }
+  const activeShare=()=>!['off','other'].includes(sharing.phase);
+  function shareControl(){
+    if(sharing.phase==='other')return btn('resume',L('返回采集项目','Active project'));
+    if(!activeShare())return btn('begin',L('开启采集','Start collection'),'primary','',!p.authors.length||p.phase==='choose',
+      L('开启采集 · 通过 localhost.run 生成临时私密链接','Start collection · Temporary private links via localhost.run'));
+    const status={
+      starting:L('正在连接','Connecting'),checking:L('正在验证','Checking access'),
+      ready:L('采集中','Collecting'),unverified:L('外网待验证','Access unverified')
+    };
+    return `<small class="${sharing.phase==='unverified'?'warn':'yes'}">${status[sharing.phase]}</small>`+
+      btn('end',sharing.phase==='starting'?L('取消','Cancel'):L('停止采集','Stop collection'));
+  }
+  function shareNote(){
+    if(sharing.phase==='other')return '';
+    if(sharing.phase==='starting')return note(L('正在建立临时连接。','Connecting to localhost.run.'));
+    if(sharing.phase==='off'){
+      const problems={
+        connection:L('无法建立外网连接，请检查网络后重试。','Connection failed. Check the network and retry.'),
+        startup:L('采集组件启动失败，请检查本机权限。','Check local permissions, then retry.'),
+        interrupted:L('连接已断开，重新开启后请分发新链接。','Disconnected. Restart and send new links.'),
+        expired:L('本轮链接已过期，请重新开启采集。','Links expired. Start a new collection.')
+      };
+      return problems[sharing.problem]?note(problems[sharing.problem],true):note(L('开启后通过 localhost.run 临时中转。每位作者一个链接，无需注册。','Temporary links via localhost.run. One per author, no sign-in.'));
+    }
+    const until=new Date(sharing.expires).toLocaleString(L('zh-CN','en'),{dateStyle:'short',timeStyle:'short'});
+    return (sharing.phase==='unverified'?note(L('外网响应较慢或不可用。请先用其他网络试开，必要时下载个人确认页。','Public access is slow or unavailable. Try another network or download a review page.'),true):'')+
+      note(L('仅私发给本人，持链接即可填报。电脑须联网、唤醒。免费地址可能提前更换。最晚失效时间','Share privately. Anyone with a link can submit. Keep this Mac awake and online. Links may rotate sooner. Valid at most until')+' · '+until+' · localhost.run');
+  }
+  function shareActions(a){
+    if(!sharing.links||sharing.phase==='starting'||p.phase==='choose')return '';
+    return sharing.links.some(x=>x.authorId===a.id)?
+      btn('copy-share',L('复制专属链接','Copy private link'),'primary',a.id)+btn('revoke',L('撤销','Revoke'),'plain',a.id):
+      btn('issue',L('生成专属链接','Create private link'),'',a.id);
+  }
   function review(){
     const s=state();
     const names={given:L('名','Given name'),family:L('姓','Family name'),contact:L('邀请邮箱','Invitation email'),email:L('通讯邮箱','Public email'),orcid:'ORCID',sortKey:L('排序拼写','Sort name'),affiliations:L('单位','Affiliations')};
-    const access=online?btn('refresh',L('刷新','Refresh'))+btn('keys',L('保存管理凭证','Save owner key'))+btn('delete',L('删除在线项目','Delete online project'),'plain'):
+    const access=hosting?(online?btn('refresh',L('刷新','Refresh'))+(!activeShare()?btn('delete',L('删除本机项目','Delete local project'),'plain'):''):''):online?btn('refresh',L('刷新','Refresh'))+btn('keys',L('保存管理凭证','Save owner key'))+btn('delete',L('删除在线项目','Delete online project'),'plain'):
       network?btn('publish',preview?L('开启本机演练','Start rehearsal'):L('启用在线协作','Start online review'),'','',!p.authors.length||p.phase==='choose')+upload('keys',L('打开在线项目','Open online project')):'';
     return `<div class="split"><section><div class="tools access">${access}
       ${p.phase==='review'?upload('response',L('导入回执','Import response')):''}
-      ${online&&!preview&&p.phase==='review'?btn('remind',L('提醒未回复者','Remind nonrespondents')):''}</div>
+      ${online&&!hosting&&!preview&&p.phase==='review'?btn('remind',L('提醒未回复者','Remind nonrespondents')):''}</div>
+      ${hosting?shareNote():''}
       ${p.phase==='choose'?note(L('请先选定排序草案。','Choose a draft order first.')):''}
       ${shownLink?`<div class="invite"><input aria-label="${L('专属链接','Private link')}" id="link-text" readonly value="${e(shownLink)}"><div class="tools">${btn('copy-link',L('复制链接','Copy link'))}<a href="${e(shownLink)}" rel="noreferrer noopener" target="_blank">${L('打开邀请页','Open invitation')}</a></div></div>`:''}
       ${p.authors.map(a=>{
@@ -208,7 +250,7 @@
           ${r?`<p class="meta">${r.via==='online'?L('在线','Online'):L('离线 · 待核实来源','Offline · Verify source')} · ${L('署名','Byline')} v${r.orderVersion} / ${L('贡献','Roles')} v${r.creditVersion} · ${e(r.at.slice(0,10))}</p>${r.note?note(r.note,true):''}`:''}
           ${r?.change?`<div class="change"><h3>${L('资料变更','Proposed changes')}</h3>${Object.entries(r.change).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(a[k])).map(([k,v])=>`<p>${e(names[k])} · ${e(String(a[k])||'—')} → <b>${e(String(v)||'—')}</b></p>`).join('')}
           <div class="tools">${btn('accept',L('采纳并重新确认','Accept and reopen review'),'',a.id,p.phase!=='review')}${btn('reject',L('保留原资料','Keep original'),'',a.id,p.phase!=='review')}</div></div>`:''}
-          <div class="tools">${p.phase==='review'?btn('personal',L('下载个人确认页','Download review page'),'',a.id,!!r?.change):''}${online?btn('invite',L('生成专属链接','Create private link'),'',a.id,!a.contact||p.phase==='choose')+(!preview?btn('send',L('发送邮件','Send email'),'',a.id,!a.contact||p.phase==='choose'):'')+btn('revoke',L('撤销访问','Revoke access'),'plain',a.id):''}</div></div>`;
+          <div class="tools">${p.phase==='review'?btn('personal',L('下载个人确认页','Download review page'),'',a.id,!!r?.change):''}${hosting?shareActions(a):online?btn('invite',L('生成专属链接','Create private link'),'',a.id,!a.contact||p.phase==='choose')+(!preview?btn('send',L('发送邮件','Send email'),'',a.id,!a.contact||p.phase==='choose'):'')+btn('revoke',L('撤销访问','Revoke access'),'plain',a.id):''}</div></div>`;
       }).join('')||note(L('请先添加作者。','Add authors first.'))}</section>${summary(p)}</div>`;
   }
   function exportView(){
@@ -233,19 +275,19 @@
         <pre tabindex="0" id="tex-${k}">${e(prefix+t[k])}</pre></div>`).join('')}</section>`;
   }
   function shell(main,headline,projectTools='',meta=''){
-    const mode=network?(preview?L('本机演练 · 不发信','Rehearsal · No email'):online||ticket?L('在线协作','Online'):L('本地草稿','Local draft')):L('离线','Offline');
+    const mode=guestOnly?L('专属链接 · 请勿转发','Private link · Do not forward'):hosting?'':network?(preview?L('本机演练 · 不发信','Rehearsal · No email'):online||ticket?L('在线协作','Online'):L('本地草稿','Local draft')):L('离线','Offline');
     const isGuest=participant||inspecting;
     app.dataset.view=inspecting?'preview':isGuest?'author':'owner';
     const role=isGuest?L('合作者','Co-author'):L('投稿负责人','Submitting author');
     app.innerHTML=`<header class="mast"><div class="brand"><strong>ContribCheck</strong><small>${role}</small></div>${projectTools}
-      <div class="tools corner"><small>${mode}</small>${btn('language',L('English','中文'),'language')}</div></header>
+      <div class="tools corner">${hosting&&!isGuest?shareControl():`<small>${mode}</small>`}${btn('language',L('English','中文'),'language')}</div></header>
       <div class="title-line"><h1>${headline}</h1>${meta}</div>${main}`;
   }
   function draw(){
     if(request){drawRequest();return}
     const s=state(),n=p.authors.length;
-    const actions=`<div class="tools files">${btn('new',L('新建','New'))}${upload('project',L('打开','Open'))}${btn('save',L('保存','Save'),'','',!!online&&p.phase==='collect') }${!draft?btn('sample',L('示例','Example')):''}</div>`;
-    const info=[draft?L('示例','Example'):'',online?L('已连接','Connected'):'',dirty?L('未保存','Unsaved'):''].filter(Boolean);
+    const actions=`<div class="tools files">${hosting?btn('library',L('本机项目','Projects')):''}${btn('new',L('新建','New'))}${upload('project',hosting?L('导入','Import'):L('打开','Open'))}${btn('save',hosting?L('导出副本','Export copy'):L('保存','Save'),'','',!!online&&p.phase==='collect')}${!draft?btn('sample',L('示例','Example')):''}</div>`;
+    const info=[draft?L('示例','Example'):'',online?(hosting?L('已存于本机','Saved locally'):L('已连接','Connected')):'',dirty?L('未保存','Unsaved'):''].filter(Boolean);
     const meta=`<div class="metric">${info.length?e(info.join(' · '))+'　':''}${L('已确认','Approved')} <b>${s.complete} / ${n}</b></div>`;
     const tabs=[['authors',L('作者名单','Authors')],['order',L('排序提案','Order')],['review',L('收集确认','Approvals')],['export',L('LaTeX 导出','LaTeX')],['checker',L('贡献表校验','CRediT checker')]];
     const headline=p.phase==='review'?btn('title',p.title,'title','',false,L('修改标题','Edit title')+' · '+p.title):e(p.title);
@@ -279,7 +321,7 @@
     shell(`<div class="split personal">${content}<section>${heading}
       ${message?note(L('回执已收录。','Response recorded.')):''}${q.pending?note(L('资料变更待审核，更新后请重新确认。','Changes pending. Review the updated draft when available.'),true):`
       <form id="reply-form" autocomplete="off"><fieldset class="intake" ${inspecting?'disabled':''}>
-        ${profileUI(q.profile,{personal:true,verified:!!session||!!online,corresponding:me.corresponding})}
+        ${profileUI(q.profile,{personal:true,verified:!guestOnly&&!hosting&&(!!session||!!online),corresponding:me.corresponding})}
         <div class="consent">
           ${decision('order',L('署名与排序','Byline and order')+' · v'+q.orderVersion,q.prior?.order)}
           ${decision('credit',L('贡献声明','Contributions')+' · v'+q.creditVersion,q.prior?.credit)}
@@ -303,7 +345,12 @@
         m.need(!a.corresponding||profile.email,L('请填写公开邮箱。','Enter a public email address.'));
         const r={type:'cc.receipt',project:q.project,id:q.id,previous:q.previous,rid:m.uid(),orderVersion:q.orderVersion,creditVersion:q.creditVersion,order:fd.get('order'),credit:fd.get('credit'),note:fd.get('note').replace(/[\r\n]+/g,' ').trim(),profile};
         m.need(![r.order,r.credit].includes('no')||r.note,L('请填写修改意见。','Describe the requested changes.'));
-        if(session){await api({op:'reply',session,receipt:r});message=true;await reloadRequest()}
+        if(session){
+          await api({op:'reply',session,receipt:r});message=true;
+          try{await reloadRequest()}catch{
+            shell(note(L('回执已收录，暂时无法刷新。','Response received. Refresh unavailable.'))+btn('reload',L('刷新','Refresh')),e(q.title));
+          }
+        }
         else {save('author-'+q.id.slice(0,8)+'.receipt.json',r);tell(L('回执含个人资料，请私下传回。','Return the response privately. It contains your contact details.'))}
       }catch(err){showError(err)}finally{button.disabled=false}
     };
@@ -324,6 +371,9 @@
   }
   function inbox(){
     return mailbox?note(mailbox==='sent'?L('请查收验证码。','Check your email for the code.'):L('模拟邮箱 · ','Simulated inbox · ')+mailbox):'';
+  }
+  function unavailable(){
+    shell(note(L('请使用完整专属链接，并确认负责人仍在采集。','Open the full private link while collection is active.'),true)+(guestOnly&&ticket?btn('reload',L('重试','Retry')):''),L('无法打开邀请','Invitation unavailable'));
   }
   function login(){
     shell(`<section class="narrow">
@@ -352,6 +402,10 @@
     save('owner.cc.json',{type:'cc.owner',origin:location.origin,id:online.id,owner:online.owner});
   }
   function mayLeave(){
+    if(hosting){
+      if(activeShare()){tell(L('切换项目前请先停止采集','Stop collection before switching projects'),true);return false}
+      return true;
+    }
     return (!dirty&&!online)||confirm(online?L('离开当前项目之前请确保已保存管理凭证。继续吗？','Make sure you have saved the owner key. Leave this project?'):L('本地变更未保存，仍然切换吗？','Discard unsaved changes?'));
   }
   async function doAction(act,id,button){
@@ -387,13 +441,51 @@
       return change({op:'reorder',ids});
     }
     if(act==='goto'){page=id;draw();return}
-    if(act==='save'){save('paper.cc.json',p);dirty=false;draw();tell(online?L('已保存本地副本。在线管理另需管理凭证。','Copy saved. Keep the owner key separately.'):L('已保存本地文件，含团队资料，请妥善保管','Project saved. Keep the file private.'));return}
+    if(hosting){
+      if(act==='library'){
+        if(!mayLeave())return;
+        const {projects}=await api({op:'library'});
+        if(!projects.length)return tell(L('本机尚无项目','No saved projects'));
+        modal(L('本机项目','Projects on this Mac'),`<label class="field"><span>${L('论文题目','Manuscript')}</span><select name="projectId">${projects.map(x=>`<option value="${e(x.id)}">${e(x.title)}</option>`).join('')}</select></label>`,async fd=>{
+          sync(await api({op:'open',id:fd.get('projectId')}));page='authors';draw();
+        },L('打开','Open'));return;
+      }
+      if(act==='resume'){sync(await api({op:'open',id:sharing.id}));page='review';draw();return}
+      if(act==='begin'){
+        if(!online)sync(await api({op:'create',project:p}));
+        sync(await manage('begin'));page='review';draw();return;
+      }
+      if(act==='end'){
+        sync(await manage('end'));draw();tell(L('采集已停止，所有链接已失效','Collection stopped. All links are invalid.'));return;
+      }
+      if(act==='copy-share'){
+        const link=sharing.links.find(x=>x.authorId===id);
+        if(!link)return;
+        try{await navigator.clipboard.writeText(link.url);tell(L('已复制，请仅私发给 ','Copied. Share only with ')+m.name(getAuth(id)))}
+        catch{shownLink=link.url;draw();$('link-text').select();tell(L('请手动复制选中的链接','Copy the selected link manually'))}
+        return;
+      }
+      if(act==='revoke'||act==='issue'){
+        if(act==='revoke'&&!confirm(L('立即撤销此作者的链接？','Revoke this link now?')))return;
+        sync(await manage(act,{authorId:id}));draw();
+        tell(act==='issue'?L('已生成新链接','New link created'):L('原链接已失效','Link revoked'));return;
+      }
+      if(act==='delete'){
+        if(!confirm(L('永久删除本机的这份项目和全部回执？','Permanently delete this project and its responses from this Mac?')))return;
+        await manage('delete');start(m.sample(),true);tell(L('本机项目已删除','Project deleted'));return;
+      }
+    }
+    if(act==='save'){save('paper.cc.json',p);dirty=false;draw();tell(online&&!hosting?L('已保存本地副本。在线管理另需管理凭证。','Copy saved. Keep the owner key separately.'):L('已保存本地文件，含团队资料，请妥善保管','Project saved. Keep the file private.'));return}
     if(act==='sample'){if(mayLeave())start(m.sample(),true);return}
     if(act==='new'||act==='title'){
       if(act==='new'&&!mayLeave())return;
       modal(act==='new'?L('新建论文项目','New project'):L('修改论文标题','Edit title'),field('title',L('论文题目','Paper title'),act==='title'?p.title:'','text','required'),async fd=>{
         const title=fd.get('title').trim();m.need(title,L('请填写论文题目','Enter a paper title'));
-        if(act==='new'){start(m.create(title));dirty=true;draw()}else await change({op:'title',title});
+        if(act==='new'){
+          if(hosting){sync(await api({op:'create',project:m.create(title)}));page='authors'}
+          else{start(m.create(title));dirty=true}
+          draw();
+        }else await change({op:'title',title});
       },act==='new'?L('创建项目','Create'):L('保存标题','Save'));return;
     }
     if(act==='add'||act==='edit')return edit(act==='edit'?getAuth(id):m.blank());
@@ -467,7 +559,11 @@
         m.need(data.type==='cc.owner'&&data.origin===location.origin,L('请选择此服务的管理凭证','Select the owner key for this service'));
         if(mayLeave()){const info=await api({op:'get',id:data.id,owner:data.owner});sync({...info,owner:data.owner});shownLink='';page='review';draw()}return;
       }
-      if(kind==='project'&&mayLeave())start(m.read(data));
+      if(kind==='project'&&mayLeave()){
+        const imported=m.read(data);
+        if(hosting){sync(await api({op:'create',project:imported}));page='authors';draw()}
+        else start(imported);
+      }
     }catch(err){showError(err)}
   });
   window.addEventListener('beforeunload',ev=>{if(dirty){ev.preventDefault();ev.returnValue=''}});
@@ -481,16 +577,34 @@
       request=JSON.parse(decodeURIComponent(embedded));ballot=request.authors.map(a=>a.id);drawRequest();return;
     }
     if(network){
-      preview=(await api({op:'config'})).preview;
+      if(guestOnly){
+        if(!ticket)return unavailable();
+        session=ticket;
+        shell(note(L('正在读取本人资料…','Loading your details…')),L('作者确认','Author review'));
+        try{await reloadRequest()}catch{unavailable()}
+        return;
+      }
+      const config=await api({op:'config'});
+      preview=config.preview;
+      hosting=!!config.host;
+      if(hosting&&ticket)return unavailable();
+      if(hosting&&config.recent){
+        sync(await api({op:'open',id:config.recent}));
+        if(activeShare())page='review';
+      }
       if(ticket){login();return}
       setInterval(async()=>{
-        if(!online||inspecting||busy||!['authors','review','export'].includes(page)||$('popup').open||document.hidden)return;
+        if(!online||inspecting||busy||(!hosting&&!['authors','review','export'].includes(page))||$('popup').open||document.hidden)return;
         const current=online;
         try{
           const out=await manage('get');
-          if(online===current&&!inspecting&&!busy&&!$('popup').open&&['authors','review','export'].includes(page)&&out.rev!==online.rev){sync(out);draw();tell(L('收到更新，进度已刷新','Progress updated'))}
+          if(online!==current||inspecting||busy||$('popup').open)return;
+          const changed=out.rev!==online.rev;
+          if(changed||(hosting&&['phase','version','problem','id','expires'].some(k=>sharing[k]!==out.sharing[k]))){
+            sync(out);draw();if(changed)tell(L('收到更新，进度已刷新','Progress updated'));
+          }
         }catch{tell(L('暂时无法同步，请刷新进度','Sync failed. Refresh progress.'),true)}
-      },12000);
+      },hosting?2000:12000);
     }
     draw();
   }

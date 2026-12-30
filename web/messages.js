@@ -3,6 +3,12 @@
 // of truth. Unknown text is returned unchanged so user-entered names, titles,
 // links and diagnostic values are never accidentally rewritten.
 const CONTRIBCHECK_EN_MESSAGES = {
+  '本机已有此项目，请从本机项目中打开': 'This manuscript is already saved. Open it under Projects',
+  '已有项目开放采集，请先关闭': 'Stop the active collection first',
+  '请先确定作者名单': 'Set the author list first',
+  '删除前请先关闭采集': 'Stop collection before deleting this manuscript',
+  '信息采集未开放': 'Collection is closed',
+  '找不到此作者': 'Author not found',
   '编号无效': 'Invalid identifier',
   '请核对邮箱格式': 'Check the email address',
   '请逐行填写单位，最多 12 个': 'Enter affiliations one per line, up to 12',

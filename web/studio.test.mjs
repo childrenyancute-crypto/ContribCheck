@@ -259,3 +259,65 @@ test('profile changes are reviewed in the project and never exposed to a peer',a
   const html=await o.last();
   assert.doesNotMatch(html,/new-mei|0000-0002-1825-0097/);
 });
+
+test('Mac owner starts once, copies, revokes and reopens without credentials',async t=>{
+  let p,phase='off',version=0,issued=true,clipboard='',began=0;
+  const api=async b=>{
+    if(b.op==='config')return {host:true,recent:p?.id};
+    if(b.op==='create')p=b.project;
+    if(b.op==='begin'){phase='ready';began++}
+    if(b.op==='end')phase='off';
+    if(b.op==='revoke'||b.op==='issue'){issued=b.op==='issue';version++}
+    if(b.op==='library')return {projects:[{id:p.id,title:p.title}]};
+    return {project:p,rev:1,sharing:{phase,version,expires:Date.now()+300000,
+      links:issued&&phase==='ready'?p.authors.map(a=>({authorId:a.id,url:'https://test.app.lhr.life/#invite='+a.id})):[]}};
+  };
+  const o=desk(t,local,api,origin);await done();
+  assert.equal(began,0);
+  Object.defineProperty(o.w.navigator,'clipboard',{value:{writeText:async s=>{clipboard=s}}});
+  await o.click('begin');
+  assert.equal(began,1);
+  assert.ok(!o.$('[data-act=keys]')&&!o.$('[data-act=send]'));
+  await o.click('copy-share');
+  assert.equal(clipboard,'https://test.app.lhr.life/#invite='+p.authors[0].id);
+  await o.click('revoke');assert.ok(!o.$('[data-act=copy-share]'));
+  await o.click('issue');assert.ok(o.$('[data-act=copy-share]'));
+  await o.click('end');assert.ok(!o.$('[data-act=copy-share]'));
+  await o.click('library');await o.submit('#dialog-form');
+  const reopened=desk(t,local,api,origin);await done();
+  assert.ok(reopened.$('h1').textContent.includes(p.title));
+  assert.equal(began,1);
+});
+
+test('author link goes straight to one form, while a bare public URL has no project',async t=>{
+  const guest=readFileSync('_build/ContribCheck-guest.html','utf8');
+  let received;
+  const api=async b=>{
+    if(b.op==='config')return {guest:true};
+    if(b.op==='reply'&&b.session==='fake'){received=b.receipt;return {ok:true}}
+    if(b.op==='view'&&b.session==='fake'){
+      const a={id:'test',family:'Doe',given:'Jane',contact:'',email:'',affiliations:['University'],roles:['Software']};
+      return {request:{title:'Private study',phase:'review',id:a.id,authors:[a],profile:a,creditVersion:1,orderVersion:1}};
+    }
+    throw Error('No access');
+  };
+  for(const suffix of ['','/#invite=bad','/#invite=fake']){
+    const o=desk(t,guest,api,'https://test.app.lhr.life'+suffix);await done();
+    assert.ok(!o.$('nav')&&!o.$('#verify')&&!o.$('[data-act=new]')&&!o.$('#contrib-app'));
+    if(!suffix.endsWith('fake')){
+      assert.ok(!o.$('#reply-form'));assert.match(o.$('h1').textContent,/无法打开/);
+      await o.click('language');assert.match(o.$('h1').textContent,/Invitation unavailable/);
+    }else{
+      assert.equal(o.$('[name=family]')?.value,'Doe',o.$('#toast').textContent);
+      assert.equal(o.$('[name=contact]').readOnly,false);
+      o.$('[name=contact]').value='jane@example.org';
+      o.$('[name=order][value=yes]').click();
+      o.$('[name=credit][value=yes]').click();
+      await o.submit('#reply-form');
+      assert.equal(received?.profile.contact,'jane@example.org');
+      assert.equal(received.id,'test');
+      assert.equal(received.credit,'yes');
+      assert.match(o.$('#studio').textContent,/回执已收录/);
+    }
+  }
+});
