@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {request as httpRequest} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
+import {JSDOM} from 'jsdom';
 import {listenHost} from './host.mjs';
 import {makeModel} from '../web/model.mjs';
 import * as engine from '../_build/js/debug/build/cli/cli.js';
@@ -205,4 +206,52 @@ test('close revokes the guest server, while the saved project can be reopened lo
   assert.deepEqual(reopened.projects.map(item => item.id), [paper.id]);
   const reopenedState = await call(host.port, {op: 'open', id: paper.id, rev: ended.rev});
   assert.equal(reopenedState.project.id, paper.id);
+});
+
+
+test('public HTML loads its own profile, submits to the host, then loses access on revoke',async t=>{
+  const db=new DatabaseSync(':memory:');
+  let guestPort;
+  const host=await listenHost({db,port:0,client:async()=>'/fake/ssh',
+    connect:async ({port})=>{guestPort=port;return {origin:fakeOrigin,close:async()=>{}}},
+    probePublic:async()=>false});
+  t.after(async()=>{await host.close();db.close()});
+  const paper=project(),port=host.port,id=paper.id;
+  const {rev}=await call(port,{op:'create',project:paper});
+  await call(port,{op:'begin',id,rev});
+  let link;
+  for(let i=0;i<25&&!link;i++){
+    link=(await call(port,{op:'get',id})).sharing.links[0];
+    if(!link)await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  const html=await getPage(port,{guest:true,guestPort});
+  const {window}=new JSDOM(html,{url:link.url,runScripts:'dangerously',beforeParse(w){
+    w.fetch=async (path,options)=>{
+      const response=await request(guestPort,path,{method:options.method,body:options.body,headers:{
+        Host:new URL(fakeOrigin).host,Origin:fakeOrigin,'Content-Type':'application/json'}});
+      return {ok:response.status===200,json:async()=>JSON.parse(response.body)};
+    };
+  }});
+  t.after(()=>window.close());
+  const $=sel=>window.document.querySelector(sel);
+  const until=async test=>{
+    for(let i=0;i<100;i++){
+      if(test())return;
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }
+    assert.fail($('#studio').textContent.slice(0,150)+' '+$('#toast').textContent);
+  };
+  await until(()=>$('#reply-form'));
+  assert.equal($('[name=family]').value,paper.authors[0].family);
+  assert.ok(!$('#studio').textContent.includes(paper.authors[1].contact));
+  $('[name=order][value=yes]').click();$('[name=credit][value=yes]').click();
+  $('#reply-form').requestSubmit();
+  await until(()=>$('#studio').textContent.includes('回执已收录')&&$('#reload'));
+  const state=await call(port,{op:'get',id});
+  assert.equal(state.project.responses[0].id,link.authorId);
+  assert.equal(state.project.responses[0].credit,'yes');
+  await call(port,{op:'revoke',id,authorId:link.authorId});
+  $('#reload').click();
+  await until(()=>$('#studio').textContent.includes('无法打开邀请'));
+  assert.ok(!$('#reply-form'));
 });
